@@ -2,24 +2,21 @@ from pathlib import Path
 import os
 import ssl
 import cloudinary
-from pathlib import Path
+import dj_database_url
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-=7a#28qi61-@!iunu5erza!isajr7enq7hvrddj_*87x!qc_j+'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-=7a#28qi61-@!iunu5erza!isajr7enq7hvrddj_*87x!qc_j+'
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '10.156.17.132','192.168.1.9']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '10.156.17.132', '192.168.1.9', '.onrender.com']
 
 AUTH_USER_MODEL = 'usuario.Usuario'
 
-# ==========================
-# APPLICATIONS
-# ==========================
 
 BASE_APPS = [
     'django.contrib.admin',
@@ -43,8 +40,7 @@ LOCAL_APPS = [
 
 THIRD_APPS = [
     'rest_framework',
-    'rest_framework.authtoken',   # ← AGREGADO
-    'django_filters',
+    'rest_framework.authtoken', 
     'corsheaders',
     'cloudinary',
     'cloudinary_storage',
@@ -53,14 +49,10 @@ THIRD_APPS = [
 
 INSTALLED_APPS = BASE_APPS + LOCAL_APPS + THIRD_APPS
 
-
-# ==========================
-# MIDDLEWARE (CORS ARRIBA)
-# ==========================
-
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # ← nueva, sirve estáticos en Render
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -70,16 +62,8 @@ MIDDLEWARE = [
 ]
 
 
-# ==========================
-# CORS CONFIG
-# ==========================
-
 CORS_ALLOW_ALL_ORIGINS = True
 
-
-# ==========================
-# TEMPLATES
-# ==========================
 
 ROOT_URLCONF = 'core.urls'
 
@@ -101,31 +85,28 @@ TEMPLATES = [
 WSGI_APPLICATION = 'core.wsgi.application'
 
 
-# ==========================
-# DATABASE
-# ==========================
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'mestizomob',
-        'USER': 'root',
-        'PASSWORD': 'Camila123',
-        'HOST': 'localhost',
-        'PORT': '3306',
-    }
+    'default': dj_database_url.config(
+        default=os.environ.get(
+            'DATABASE_URL',
+            'postgresql://mestizo_mob_user:ejTCF6P7dbtLJf6gKlZ2iaoo7X9LkhYm@dpg-daqscvvlot8c73dhj4h0-a/mestizo_mob'
+        ),
+        conn_max_age=600,
+        ssl_require=True,
+    )
 }
-#Cloudinary Config
+
 cloudinary.config(
-    cloud_name = "de8ra2czm",
-    api_key = "646127835215687",
-    api_secret = "KjjCNwirgYffba5-EAwAhjOB_GI",
-    secure = True
+    cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME', 'de8ra2czm'),
+    api_key=os.environ.get('CLOUDINARY_API_KEY', '646127835215687'),
+    api_secret=os.environ.get('CLOUDINARY_API_SECRET'),
+    secure=True
 )
 
 DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 
-# Validar contraseña. 
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
@@ -141,10 +122,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-WOMPI_INTEGRITY_SECRET = "test_integrity_oXXEBOomillions"
-# ==========================
-# INTERNATIONALIZATION
-# ==========================
+WOMPI_INTEGRITY_SECRET = os.environ.get('WOMPI_INTEGRITY_SECRET', 'test_integrity_oXXEBOomillions')
+
 
 LANGUAGE_CODE = 'es'
 TIME_ZONE = 'UTC'
@@ -153,44 +132,26 @@ USE_I18N = True
 USE_TZ = True
 
 
-# ==========================
-# STATIC & MEDIA
-# ==========================
-
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
-
-
-# ==========================
-# DEFAULT PRIMARY KEY
-# ==========================
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-
-# ==========================
-# EMAIL CONFIG
-# ==========================
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 465
 EMAIL_USE_TLS = False
 EMAIL_USE_SSL = True
-EMAIL_HOST_USER = 'mariacamilagiraldogiraldo1214@gmail.com'
-EMAIL_HOST_PASSWORD = 'vzhn qxxs qowd ylhm'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'mariacamilagiraldogiraldo1214@gmail.com')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = 'Mestizo Mobiliario <mariacamilagiraldogiraldo1214@gmail.com>'
 
 EMAIL_SSL_CONTEXT = ssl.create_default_context()
 EMAIL_SSL_CONTEXT.check_hostname = False
 EMAIL_SSL_CONTEXT.verify_mode = ssl.CERT_NONE
 
-
-# ==========================
-# DRF CONFIG
-# ==========================
 
 REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
@@ -203,7 +164,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],
-    'DEFAULT_AUTHENTICATION_CLASSES': [  
+    'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.TokenAuthentication',
     ],
 }
