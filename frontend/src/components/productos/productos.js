@@ -1,10 +1,6 @@
 import axios from "axios";
 
-<<<<<<< HEAD
-const API_URL = "http://127.0.0.1/api/productos";
-=======
-const API_URL = "http://192.168.1.9:8000/api/productos";
->>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
+const API_URL = "http://127.0.0.1:8000/api/productos";
 
 export const getProductos = async (params = {}) => {
   try {
