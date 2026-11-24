@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import img1 from "../../assets/img4.png";
 import img2 from "../../assets/img2.jpg";
@@ -17,6 +18,30 @@ export default function Landing() {
   const goToCategory = (categoria) => {
     navigate(`/productos?categoria=${categoria}`);
   };
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+
+    document.querySelectorAll(".category-card").forEach((el, i) => {
+      el.style.transitionDelay = `${i * 80}ms`;
+      observer.observe(el);
+    });
+
+    document.querySelectorAll(".cta-container, .footer-container").forEach((el) =>
+      observer.observe(el)
+    );
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="landing">

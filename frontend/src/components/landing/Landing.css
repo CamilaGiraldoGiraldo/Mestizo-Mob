@@ -408,3 +408,133 @@ body {
     padding: 60px 20px;
   }
 }
+
+/* ================= ANIMACIONES ================= */
+
+/* ── Hero: entrada al cargar ── */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hero-left {
+  animation: slideInLeft 0.9s ease-out both;
+}
+
+.hero-right {
+  animation: slideInRight 0.9s ease-out 0.15s both;
+}
+
+/* ── Categorías: reveal al scroll ── */
+.category-card {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease,
+    box-shadow 0.3s ease;
+}
+
+.category-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.category-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* ── CTA: reveal al scroll ── */
+.cta-container {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.cta-container.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── WhatsApp: pulso suave en loop ── */
+@keyframes waPulse {
+
+  0%,
+  85%,
+  100% {
+    transform: scale(1);
+  }
+
+  92% {
+    transform: scale(1.07);
+  }
+}
+
+.whatsapp-cta svg {
+  animation: waPulse 3s ease-in-out infinite;
+}
+
+.whatsapp-cta:hover svg {
+  animation: none;
+  transform: scale(1.08);
+}
+
+/* ── Footer: reveal al scroll ── */
+.footer-container {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.footer-container.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.footer-divider {
+  transition: transform 0.6s ease 0.2s;
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+.footer-container.visible .footer-divider {
+  transform: scaleY(1);
+}
+
+/* ── Respeta prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+
+  .hero-left,
+  .hero-right,
+  .category-card,
+  .cta-container,
+  .footer-container {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .whatsapp-cta svg {
+    animation: none;
+  }
+}

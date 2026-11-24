@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiShoppingCart, FiUser, FiX, FiLogOut } from "react-icons/fi";
 import logo from "../../assets/logo.png";
@@ -7,7 +7,9 @@ import { useAuth } from "../../context/AuthContext";
 import CartDrawer from "../cart/CartDrawer";
 import "./Header.css";
 
-const BASE = "http://192.168.1.8/usuario";
+const BASE = "http://127.0.0.1/usuario";
+
+const API_CATEGORIAS = "http://127.0.0.1/productos/categorias/";
 
 // ── Modal Login / Recuperación ───────────────────────────────
 function LoginModal({ onClose, onLoginSuccess }) {
@@ -212,12 +214,64 @@ function UserDropdown({ user, onClose }) {
   );
 }
 
+// ── Dropdown Categorías ──────────────────────────────────────
+function CategoriasDropdown({ navigate, onClose }) {
+  const [categorias, setCategorias] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch(API_CATEGORIAS)
+      .then((res) => res.json())
+      .then((data) => setCategorias(data))
+      .catch(() => setCategorias([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="cat-dropdown">
+      <div className="cat-dropdown-eyebrow">Colecciones</div>
+      <ul className="cat-dropdown-list">
+        {loading && (
+          <li className="cat-dropdown-item" style={{ opacity: 1 }}>
+            <span className="cat-dropdown-label" style={{ padding: "11px 16px", display: "block", color: "#555" }}>
+              Cargando…
+            </span>
+          </li>
+        )}
+        {!loading && categorias.map(({ id, nombre }, i) => (
+          <li key={id} className="cat-dropdown-item" style={{ animationDelay: `${i * 40}ms` }}>
+            <button
+              className="cat-dropdown-btn"
+              onClick={() => { navigate(`/productos?categoria=${nombre}`); onClose(); }}
+            >
+              <span className="cat-dropdown-label">{nombre}</span>
+              <svg className="cat-dropdown-arrow" viewBox="0 0 16 16" fill="none">
+                <path d="M3 13L13 3M13 3H6M13 3V10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="cat-dropdown-footer">
+        <button
+          className="cat-dropdown-all"
+          onClick={() => { navigate("/productos"); onClose(); }}
+        >
+          Ver todos los productos
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ── Header ───────────────────────────────────────────────────
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [userDropOpen, setUserDropOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const catTimeoutRef = useRef(null);
 
   const { cart } = useCart();
   const { user, isLoggedIn } = useAuth();
@@ -231,31 +285,60 @@ export default function Header() {
     if (stored.is_staff || stored.is_superuser) navigate("/admin");
   };
 
+  const openCat = () => {
+    clearTimeout(catTimeoutRef.current);
+    setCatOpen(true);
+  };
+
+  const closeCat = () => {
+    catTimeoutRef.current = setTimeout(() => setCatOpen(false), 120);
+  };
+
   return (
     <>
       <header className="header">
         <nav className="nav-container">
 
-          {/*
-           * LOGO MOBILE — visible solo en mobile, izquierda
-           * En desktop está oculto (lo muestra el right-section)
-           */}
           <div className="logo-mobile">
             <img src={logo} alt="Mestizo Mob" />
           </div>
 
-          {/* LINKS — izquierda en desktop, drawer en mobile */}
+          {/* LINKS */}
           <div className={`nav-links ${menuOpen ? "open" : ""}`}>
             <Link to="/landing" onClick={() => setMenuOpen(false)}>INICIO</Link>
-            <Link to="/productos" onClick={() => setMenuOpen(false)}>PRODUCTOS</Link>
+
+            {/* PRODUCTOS con dropdown */}
+            <div
+              className="nav-productos-wrap"
+              onMouseEnter={openCat}
+              onMouseLeave={closeCat}
+            >
+              <Link
+                to="/productos"
+                className="nav-productos-link"
+                onClick={() => setMenuOpen(false)}
+              >
+                PRODUCTOS
+                <svg className="nav-chevron" viewBox="0 0 12 8" fill="none">
+                  <path d="M1 1.5L6 6.5L11 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+
+              {catOpen && (
+                <CategoriasDropdown
+                  navigate={navigate}
+                  onClose={() => { setCatOpen(false); setMenuOpen(false); }}
+                />
+              )}
+            </div>
+
             <Link to="/cita" onClick={() => setMenuOpen(false)}>AGENDA UNA CITA</Link>
             <Link to="/personaliza" onClick={() => setMenuOpen(false)}>PERSONALIZA</Link>
           </div>
 
-          {/* RIGHT SECTION — iconos + logo desktop */}
+          {/* RIGHT SECTION */}
           <div className="right-section">
 
-            {/* USUARIO */}
             <div className="user-container">
               <button className="user-btn"
                 onClick={() => { if (isLoggedIn) setUserDropOpen((o) => !o); else setLoginOpen(true); }}
@@ -268,19 +351,16 @@ export default function Header() {
               )}
             </div>
 
-            {/* CARRITO */}
             <div className="cart-container" onClick={() => setCartOpen(true)}>
               <FiShoppingCart className="cart-icon" />
               {totalItems > 0 && <span className="cart-badge">{totalItems}</span>}
             </div>
 
-            {/* HAMBURGUESA — solo mobile */}
             <div className={`hamburger ${menuOpen ? "active" : ""}`}
               onClick={() => setMenuOpen(!menuOpen)}>
               <span /><span /><span />
             </div>
 
-            {/* LOGO DESKTOP — visible solo en desktop, derecha */}
             <div className="logo-desktop">
               <img src={logo} alt="Mestizo Mob" />
             </div>
