@@ -61,7 +61,11 @@ const AgendarCita = () => {
     if (!id) return;
     try {
       const res = await fetch(
+<<<<<<< HEAD
         `http://127.0.0.1/api/citas/buscar-usuario/?identificacion=${id}`
+=======
+        `http://192.168.1.9/api/citas/buscar-usuario/?identificacion=${id}`
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
       );
       if (!res.ok) return;
       const data = await res.json();
@@ -84,7 +88,11 @@ const AgendarCita = () => {
   const enviarCita = async (e) => {
     e.preventDefault();
     try {
+<<<<<<< HEAD
       const res = await fetch("http://127.0.0.1/api/citas/crear/", {
+=======
+      const res = await fetch("http://192.168.1.9/api/citas/crear/", {
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),

@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
 import "./PanelAdmin.css";
 
+<<<<<<< HEAD
 const BASE = "http://127.0.0.1/api";
+=======
+const BASE = "http://192.168.1.9/api";
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
 
 /* ─── Auth ───────────────────────────────────────────────── */
 const getAuthHeader = () => {
@@ -29,7 +33,11 @@ const apiFetch = (url, opts = {}) => {
 };
 const tryLogin = async (correo, contrasena) => {
   try {
+<<<<<<< HEAD
     const res = await fetch("http://127.0.0.1/usuario/auth/login/", {
+=======
+    const res = await fetch("http://192.168.1.9/usuario/auth/login/", {
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ correo, contrasena }),

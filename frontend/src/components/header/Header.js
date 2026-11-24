@@ -7,9 +7,13 @@ import { useAuth } from "../../context/AuthContext";
 import CartDrawer from "../cart/CartDrawer";
 import "./Header.css";
 
+<<<<<<< HEAD
 const BASE = "http://127.0.0.1/usuario";
 
 const API_CATEGORIAS = "http://127.0.0.1/productos/categorias/";
+=======
+const BASE = "http://192.168.1.9/usuario";
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
 
 // ── Modal Login / Recuperación ───────────────────────────────
 function LoginModal({ onClose, onLoginSuccess }) {

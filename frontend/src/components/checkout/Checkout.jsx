@@ -4,7 +4,11 @@ import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
 import "./checkout.css";
 
+<<<<<<< HEAD
 const BASE_URL = "http://127.0.0.1:8000";
+=======
+const BASE_URL = "http://192.168.1.9:8000";
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
 
 export default function Checkout() {
   const { cart, totalPrice, clearCart } = useCart();

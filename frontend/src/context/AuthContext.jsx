@@ -27,7 +27,11 @@ export function AuthProvider({ children }) {
 
   // ── Login completo — usado desde el Header ────────────────────
   const login = async (correo, contrasena) => {
+<<<<<<< HEAD
     const res = await fetch("http://127.0.0.1/usuario/auth/login/", {
+=======
+    const res = await fetch("http://192.168.1.9/usuario/auth/login/", {
+>>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ correo, contrasena }),
