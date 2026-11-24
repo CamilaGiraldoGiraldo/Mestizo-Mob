@@ -14,11 +14,7 @@ export const getProductos = async (params = {}) => {
 
 export const getCategorias = async () => {
   try {
-<<<<<<< HEAD
     const response = await axios.get("http://127.0.0.1:8000/api/categorias");
-=======
-    const response = await axios.get("http://192.168.1.9:8000/api/categorias");
->>>>>>> 866ce42bd45244c01549e8ff8f1afcbe1b9edf9f
     return response.data;
   } catch (error) {
     console.error("Error al traer categorías:", error);
