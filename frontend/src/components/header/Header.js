@@ -7,9 +7,12 @@ import { useAuth } from "../../context/AuthContext";
 import CartDrawer from "../cart/CartDrawer";
 import "./Header.css";
 
-const BASE = "http://127.0.0.1:8000/usuario";
+// En producción define REACT_APP_API_URL en el archivo .env (ej: https://api.tudominio.com)
+const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
-const API_CATEGORIAS = "http://127.0.0.1:8000/api/categorias/";
+const BASE = `${API_URL}/usuario`;
+
+const API_CATEGORIAS = `${API_URL}/api/categorias/`;
 
 // ── Modal Login / Recuperación ───────────────────────────────
 function LoginModal({ onClose, onLoginSuccess }) {
@@ -221,9 +224,25 @@ function CategoriasDropdown({ navigate, onClose }) {
 
   useEffect(() => {
     fetch(API_CATEGORIAS)
-      .then((res) => res.json())
-      .then((data) => setCategorias(data))
-      .catch(() => setCategorias([]))
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        return data;
+      })
+      .then((data) => {
+        console.log("Categorías API:", data);
+        // Acepta tanto un array directo como la respuesta paginada de DRF ({ results: [...] })
+        const lista = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.results)
+            ? data.results
+            : [];
+        setCategorias(lista);
+      })
+      .catch((err) => {
+        console.error("Error cargando categorías:", err);
+        setCategorias([]);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -238,11 +257,18 @@ function CategoriasDropdown({ navigate, onClose }) {
             </span>
           </li>
         )}
+        {!loading && categorias.length === 0 && (
+          <li className="cat-dropdown-item" style={{ opacity: 1 }}>
+            <span className="cat-dropdown-label" style={{ padding: "11px 16px", display: "block", color: "#555" }}>
+              No hay categorías
+            </span>
+          </li>
+        )}
         {!loading && categorias.map(({ id, nombre }, i) => (
           <li key={id} className="cat-dropdown-item" style={{ animationDelay: `${i * 40}ms` }}>
             <button
               className="cat-dropdown-btn"
-              onClick={() => { navigate(`/productos?categoria=${nombre}`); onClose(); }}
+              onClick={() => { navigate(`/productos?categoria=${encodeURIComponent(nombre)}`); onClose(); }}
             >
               <span className="cat-dropdown-label">{nombre}</span>
               <svg className="cat-dropdown-arrow" viewBox="0 0 16 16" fill="none">
