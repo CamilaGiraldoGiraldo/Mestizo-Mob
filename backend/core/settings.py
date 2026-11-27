@@ -130,6 +130,13 @@ else:
 # ==========================
 # CLOUDINARY
 # ==========================
+CLOUDINARY_STORAGE = {
+    "CLOUD_NAME": "de8ra2czm",
+    "API_KEY": "646127835215687",
+    "API_SECRET": "KjjCNwirgYffba5-EAwAhjOB_GI",
+    "SECURE": True,
+}
+
 cloudinary.config(
     cloud_name="de8ra2czm",
     api_key="646127835215687",
