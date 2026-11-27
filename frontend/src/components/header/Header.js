@@ -8,7 +8,7 @@ import CartDrawer from "../cart/CartDrawer";
 import "./Header.css";
 
 // En producción define REACT_APP_API_URL en el archivo .env (ej: https://api.tudominio.com)
-const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+const API_URL = process.env.REACT_APP_API_URL || "https://mestizo-api.onrender.com";
 
 const BASE = `${API_URL}/usuario`;
 
