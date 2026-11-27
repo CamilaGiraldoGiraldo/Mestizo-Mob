@@ -84,7 +84,7 @@ const AgendarCita = () => {
   const enviarCita = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://192.168.1.9/api/citas/crear/", {
+      const res = await fetch("https://mestizo-api.onrender.com/api/citas/crear/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
