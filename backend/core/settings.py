@@ -24,6 +24,9 @@ RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
 
+# Render atiende por HTTPS detrás de un proxy
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 AUTH_USER_MODEL = "usuario.Usuario"
 
 # ==========================
@@ -83,8 +86,11 @@ MIDDLEWARE = [
 CORS_ALLOW_ALL_ORIGINS = True
 
 FRONTEND_URL = os.environ.get("FRONTEND_URL")
+CSRF_TRUSTED_ORIGINS = []
+if RENDER_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
 if FRONTEND_URL:
-    CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL.rstrip("/"))
 
 # ==========================
 # TEMPLATES
@@ -201,4 +207,14 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 10,
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+}
+
+# ==========================
+# LOGS (para ver los errores en Render)
+# ==========================
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
 }
