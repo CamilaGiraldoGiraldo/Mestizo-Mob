@@ -137,16 +137,16 @@ else:
 # CLOUDINARY
 # ==========================
 CLOUDINARY_STORAGE = {
-    "CLOUD_NAME": "de8ra2czm",
-    "API_KEY": "646127835215687",
-    "API_SECRET": "KjjCNwirgYffba5-EAwAhjOB_GI",
+    "CLOUD_NAME": "wcoo7bjm",
+    "API_KEY": "233797219788618",
+    "API_SECRET": "PEGA_AQUI_EL_SECRET",
     "SECURE": True,
 }
 
 cloudinary.config(
-    cloud_name="de8ra2czm",
-    api_key="646127835215687",
-    api_secret="KjjCNwirgYffba5-EAwAhjOB_GI",
+    cloud_name="wcoo7bjm",
+    api_key="233797219788618",
+    api_secret="g1l9Lx3RbEpGNX4fIBLXtuO9nng",
     secure=True,
 )
 
