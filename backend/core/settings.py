@@ -67,7 +67,14 @@ DEBUG = env_bool("DEBUG", default=not EN_RENDER)
 SECRET_KEY = env("SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
-        # En producción nunca se arranca con una clave conocida
+        # En producción nunca se arranca con una clave conocida.
+        # Se imprime además porque Django oculta este error tras "Unknown command".
+        import sys
+        print(
+            "\n*** ERROR DE CONFIGURACIÓN: falta la variable de entorno SECRET_KEY. ***\n"
+            "*** En Render: tu servicio → Environment → agrega SECRET_KEY. ***\n",
+            file=sys.stderr,
+        )
         raise ImproperlyConfigured("Falta la variable de entorno SECRET_KEY.")
     SECRET_KEY = "django-insecure-solo-para-desarrollo-local"
 
