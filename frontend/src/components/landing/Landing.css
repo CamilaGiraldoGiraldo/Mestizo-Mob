@@ -408,3 +408,283 @@ body {
     padding: 60px 20px;
   }
 }
+
+/* ================= ANIMACIONES ================= */
+
+/* ── Hero: entrada al cargar ── */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hero-left {
+  animation: slideInLeft 0.9s ease-out both;
+}
+
+.hero-right {
+  animation: slideInRight 0.9s ease-out 0.15s both;
+}
+
+/* ── Categorías: reveal al scroll ── */
+.category-card {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease,
+    box-shadow 0.3s ease;
+}
+
+.category-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.category-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* ── CTA: reveal al scroll ── */
+.cta-container {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.cta-container.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── WhatsApp: pulso suave en loop ── */
+@keyframes waPulse {
+
+  0%,
+  85%,
+  100% {
+    transform: scale(1);
+  }
+
+  92% {
+    transform: scale(1.07);
+  }
+}
+
+.whatsapp-cta svg {
+  animation: waPulse 3s ease-in-out infinite;
+}
+
+.whatsapp-cta:hover svg {
+  animation: none;
+  transform: scale(1.08);
+}
+
+/* ── Footer: reveal al scroll ── */
+.footer-container {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.footer-container.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.footer-divider {
+  transition: transform 0.6s ease 0.2s;
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+.footer-container.visible .footer-divider {
+  transform: scaleY(1);
+}
+
+/* ── Respeta prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+
+  .hero-left,
+  .hero-right,
+  .category-card,
+  .cta-container,
+  .footer-container {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .whatsapp-cta svg {
+    animation: none;
+  }
+}
+/* ================= DETALLES ================= */
+
+/* El hover vuelve a funcionar tras la animación de entrada */
+.category-card.visible:hover {
+  transform: translateY(-6px);
+}
+
+.category-card:focus-visible {
+  outline: 2px solid #8b3f1f;
+  outline-offset: 6px;
+}
+
+.category-label {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.category-label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24px;
+  height: 1px;
+  background: #8b3f1f;
+  transition: width 0.4s var(--ease-out, ease);
+}
+
+.category-card:hover .category-label::after {
+  width: 100%;
+}
+
+.category-img-wrap {
+  position: relative;
+}
+
+.category-img-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.category-cta {
+  position: absolute;
+  left: 18px;
+  bottom: 16px;
+  z-index: 1;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.45s var(--ease-out, ease);
+}
+
+.category-cta span {
+  display: inline-block;
+  transition: transform 0.3s ease;
+}
+
+.category-card:hover .category-img-wrap::after,
+.category-card:hover .category-cta {
+  opacity: 1;
+}
+
+.category-card:hover .category-cta {
+  transform: translateY(0);
+}
+
+.category-card:hover .category-cta span {
+  transform: translateX(4px);
+}
+
+.categories h4 {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.categories h4::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 40px;
+  height: 1px;
+  background: #8b3f1f;
+  transform: translateX(-50%);
+}
+
+.footer-phone {
+  display: inline-block;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.footer-phone:hover {
+  color: #8b3f1f;
+}
+
+.footer-copy {
+  max-width: 1000px;
+  margin: 40px auto 0;
+  padding-top: 22px;
+  border-top: 1px solid #efefef;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #aaa;
+}
+
+/* En pantallas táctiles el texto "Ver colección" siempre visible */
+@media (hover: none) {
+  .category-cta,
+  .category-img-wrap::after {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .category-img-wrap {
+    height: 220px;
+  }
+
+  .category-cta {
+    left: 12px;
+    bottom: 10px;
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+}
+
+@media (max-width: 400px) {
+  .category-img-wrap {
+    height: 170px;
+  }
+
+  .category-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .hero-container {
+    padding: 40px 20px;
+  }
+}

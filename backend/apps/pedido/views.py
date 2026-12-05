@@ -1,14 +1,33 @@
 import hashlib
-from django.http import JsonResponse
-from django.conf import settings
 
+from django.conf import settings
+from django.http import JsonResponse
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from core.emails import enviar_correo
+
 from .models import Pedido
 from .serializers import PedidoSerializer
+
+MENSAJES_ESTADO = {
+    "confirmado":     "Tu pedido fue confirmado. Ya estamos organizando todo para prepararlo.",
+    "en_preparacion": "Nuestros artesanos están preparando tu pedido con todo el cuidado.",
+    "enviado":        "¡Tu pedido va en camino! Pronto lo tendrás en tu espacio.",
+    "entregado":      "Tu pedido fue entregado. Esperamos que lo disfrutes muchísimo.",
+    "cancelado":      "Tu pedido fue cancelado. Si tienes dudas, escríbenos y con gusto te ayudamos.",
+}
+
+
+def _queryset_base():
+    return (
+        Pedido.objects
+        .select_related("usuario", "envio")
+        .prefetch_related("items__producto")
+        .order_by("-fecha")
+    )
 
 
 class PedidoCreateView(generics.CreateAPIView):
@@ -26,20 +45,8 @@ class PedidoListView(generics.ListAPIView):
     def get_queryset(self):
         user = self.request.user
         if user.is_staff or user.is_superuser:
-            return (
-                Pedido.objects
-                .all()
-                .order_by('-fecha')
-                .select_related('usuario', 'envio')
-                .prefetch_related('items__producto')
-            )
-        return (
-            Pedido.objects
-            .filter(usuario=user)
-            .order_by('-fecha')
-            .select_related('usuario', 'envio')
-            .prefetch_related('items__producto')
-        )
+            return _queryset_base()
+        return _queryset_base().filter(usuario=user)
 
 
 class PedidoDetailView(generics.RetrieveDestroyAPIView):
@@ -47,44 +54,54 @@ class PedidoDetailView(generics.RetrieveDestroyAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return (
-            Pedido.objects
-            .all()
-            .select_related('usuario', 'envio')
-            .prefetch_related('items__producto')
-        )
+        user = self.request.user
+        if user.is_staff or user.is_superuser:
+            return _queryset_base()
+        return _queryset_base().filter(usuario=user)
 
     def destroy(self, request, *args, **kwargs):
         if not (request.user.is_staff or request.user.is_superuser):
-            return Response({'error': 'No tienes permiso.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({"error": "No tienes permiso."}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
 
 
-@api_view(['PATCH'])
+@api_view(["PATCH"])
 @permission_classes([IsAuthenticated])
 def actualizar_estado_pedido(request, pk):
     if not (request.user.is_staff or request.user.is_superuser):
         return Response(
-            {'error': 'No tienes permiso para realizar esta acción.'},
+            {"error": "No tienes permiso para realizar esta acción."},
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    try:
-        pedido = Pedido.objects.get(pk=pk)
-    except Pedido.DoesNotExist:
-        return Response({'error': 'Pedido no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
+    pedido = _queryset_base().filter(pk=pk).first()
+    if not pedido:
+        return Response({"error": "Pedido no encontrado."}, status=status.HTTP_404_NOT_FOUND)
 
-    nuevo_estado = request.data.get('estado')
-    estados_validos = [e[0] for e in Pedido.ESTADO_CHOICES]
-
-    if nuevo_estado not in estados_validos:
+    nuevo_estado = request.data.get("estado")
+    estados = dict(Pedido.ESTADO_CHOICES)
+    if nuevo_estado not in estados:
         return Response(
-            {'error': f'Estado inválido. Opciones: {", ".join(estados_validos)}'},
+            {"error": f'Estado inválido. Opciones: {", ".join(estados)}'},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    cambio = pedido.estado != nuevo_estado
     pedido.estado = nuevo_estado
-    pedido.save()
+    pedido.save(update_fields=["estado"])
+
+    # Avisar al cliente del nuevo estado
+    if cambio and nuevo_estado in MENSAJES_ESTADO:
+        enviar_correo(
+            f"Tu pedido #{pedido.id}: {estados[nuevo_estado]} — Mestizo Mobiliario",
+            [pedido.usuario.correo],
+            en_segundo_plano=True,
+            titulo=f"Pedido #{pedido.id}: {estados[nuevo_estado].lower()}",
+            saludo=f"Hola {pedido.usuario.nombre},",
+            parrafos=[MENSAJES_ESTADO[nuevo_estado]],
+            subtitulo_filas="Resumen",
+            filas=[("Pedido", f"#{pedido.id}"), ("Estado", estados[nuevo_estado])],
+        )
 
     return Response(PedidoSerializer(pedido).data, status=status.HTTP_200_OK)
 
@@ -97,7 +114,12 @@ def wompi_firma(request):
     if not reference or not amount:
         return JsonResponse({"error": "Faltan parámetros: reference y amount son requeridos"}, status=400)
 
+    try:
+        amount = str(int(float(amount)))  # Wompi exige centavos enteros
+    except ValueError:
+        return JsonResponse({"error": "amount inválido"}, status=400)
+
     cadena    = f"{reference}{amount}{currency}{settings.WOMPI_INTEGRITY_SECRET}"
     signature = hashlib.sha256(cadena.encode()).hexdigest()
 
-    return JsonResponse({"signature": signature})
+    return JsonResponse({"signature": signature, "amount": amount})

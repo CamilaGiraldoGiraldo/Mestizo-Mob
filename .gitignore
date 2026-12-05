@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+backend/venv/
+venv/
+.venv/
+backend/staticfiles/
+backend/db.sqlite3
+
+# Variables de entorno del backend (contienen claves)
+backend/.env
+frontend/.env.local
+
+# Node
+node_modules/
+frontend/build/
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+
+# Copia de las imágenes originales sin comprimir
+_originales_imagenes/

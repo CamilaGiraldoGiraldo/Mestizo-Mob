@@ -1,156 +1,184 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status, viewsets
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.decorators import api_view, permission_classes  # ← CORREGIDO
+import logging
+from datetime import datetime
 
-from django.db import transaction
-from django.core.mail import send_mail
 from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from rest_framework import status, viewsets
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from apps.usuario.api.views import generar_contrasena_temporal
 from apps.usuario.models import Usuario
+from core.emails import enviar_correo
+
 from .models import Cita
 from .serializers import CitaSerializer
+
+logger = logging.getLogger(__name__)
 
 
 # ── ViewSet para el panel admin (GET, PUT, DELETE, etc.) ──────
 class CitaViewSet(viewsets.ModelViewSet):
-    queryset = Cita.objects.all().order_by('-fecha', '-hora')
+    queryset = Cita.objects.select_related("usuario").order_by("-fecha", "-hora")
     serializer_class = CitaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
+
+
+def _limpio(data, campo):
+    valor = data.get(campo)
+    return str(valor).strip() if valor is not None else ""
 
 
 # ── Vista pública para crear cita desde el formulario web ─────
 class CitaCreateView(APIView):
-
     permission_classes = [AllowAny]
 
     def post(self, request):
-
         data = request.data
+        identificacion = _limpio(data, "identificacion")
+        correo = _limpio(data, "correo").lower()
+
+        requeridos = {
+            "identificacion": "La identificación es requerida.",
+            "nombre": "El nombre es requerido.",
+            "primerApellido": "El primer apellido es requerido.",
+            "correo": "El correo es requerido.",
+            "telefono": "El teléfono es requerido.",
+            "fecha": "La fecha es requerida.",
+            "hora": "La hora es requerida.",
+        }
+        errores = {c: m for c, m in requeridos.items() if not _limpio(data, c)}
+        if errores:
+            return Response(errores, status=status.HTTP_400_BAD_REQUEST)
 
         try:
+            fecha = datetime.strptime(_limpio(data, "fecha"), "%Y-%m-%d").date()
+            hora = datetime.strptime(_limpio(data, "hora")[:5], "%H:%M").time()
+        except ValueError:
+            return Response({"fecha": "Fecha u hora inválida."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if fecha < timezone.localdate():
+            return Response(
+                {"fecha": "La fecha de la cita no puede estar en el pasado."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        contrasena_temporal = None
+        try:
             with transaction.atomic():
+                usuario = Usuario.objects.filter(identificacion=identificacion).first()
 
-                identificacion = data.get("identificacion")
-
-                usuario = Usuario.objects.filter(
-                    identificacion=identificacion
-                ).first()
-
-                # Si el usuario no existe lo crea
                 if not usuario:
+                    if Usuario.objects.filter(correo__iexact=correo).exists():
+                        return Response(
+                            {"correo": "Este correo ya está registrado con otra identificación."},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                    contrasena_temporal = generar_contrasena_temporal()
                     usuario = Usuario.objects.create_user(
-                        identificacion=data.get("identificacion"),
-                        nombre=data.get("nombre"),
-                        primerApellido=data.get("primerApellido"),
-                        segundoApellido=data.get("segundoApellido"),
-                        correo=data.get("correo"),
-                        telefono=data.get("telefono"),
-                        password="Temporal123"
+                        identificacion=identificacion,
+                        nombre=_limpio(data, "nombre"),
+                        primerApellido=_limpio(data, "primerApellido"),
+                        segundoApellido=_limpio(data, "segundoApellido"),
+                        correo=correo,
+                        telefono=_limpio(data, "telefono"),
+                        password=contrasena_temporal,
+                        debe_cambiar_contrasena=True,
                     )
 
-                # Crear cita
                 cita = Cita.objects.create(
                     usuario=usuario,
-                    fecha=data.get("fecha"),
-                    hora=data.get("hora"),
-                    descripcion=data.get("descripcion")
+                    fecha=fecha,
+                    hora=hora,
+                    descripcion=_limpio(data, "descripcion"),
                 )
-
-                serializer = CitaSerializer(cita)
-                response_data = serializer.data
-
-            # Correo al cliente
-            try:
-                send_mail(
-                    "Solicitud recibida – Mestizo Mobiliario",
-                    f"""
-Hola {usuario.nombre},
-
-¡Bienvenido a Mestizo Mobiliario!
-
-Hemos recibido tu información correctamente y queremos agradecerte por el interés que depositas en nosotros. Para nosotros es un honor acompañarte en la creación de espacios con carácter.
-
-Tu solicitud de cita ha sido registrada con los siguientes detalles:
-
-  Fecha solicitada: {cita.fecha}
-  Hora solicitada:  {cita.hora}
-
-En breve uno de nuestros asesores se comunicará contigo para confirmar tu cita y resolver cualquier inquietud que tengas.
-
-Si deseas comunicarte con nosotros antes, puedes escribirnos directamente y con gusto te atendemos.
-
-Gracias por confiar en Mestizo Mobiliario.
-
-Con gusto,
-El equipo de Mestizo Mobiliario
-— Estudio de Mobiliario Artesanal —
-                    """,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [usuario.correo],
-                    fail_silently=True,
-                )
-            except Exception:
-                pass
-
-            # Correo al admin
-            try:
-                send_mail(
-                    f"Nueva solicitud de cita — {usuario.nombre} {usuario.primerApellido}",
-                    f"""
-Nueva solicitud de cita registrada en Mestizo Mobiliario.
-
-Cliente:        {usuario.nombre} {usuario.primerApellido} {usuario.segundoApellido}
-Identificación: {usuario.identificacion}
-Correo:         {usuario.correo}
-Teléfono:       {usuario.telefono}
-
-Fecha solicitada: {cita.fecha}
-Hora solicitada:  {cita.hora}
-
-Descripción:
-{cita.descripcion}
-                    """,
-                    settings.DEFAULT_FROM_EMAIL,
-                    ['giraldocamila2004@gmail.com'],
-                    fail_silently=True,
-                )
-            except Exception:
-                pass
-
-            return Response(response_data, status=status.HTTP_201_CREATED)
-
-        except Exception as e:
+                response_data = CitaSerializer(cita).data
+        except IntegrityError:
+            logger.exception("Error de integridad creando cita")
             return Response(
-                {"error": str(e)},
-                status=status.HTTP_400_BAD_REQUEST
+                {"error": "Ya existe un usuario con estos datos. Verifica la identificación y el correo."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
+        except Exception:
+            logger.exception("Error creando cita")
+            return Response(
+                {"error": "No pudimos registrar tu cita. Inténtalo de nuevo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        fecha_txt = cita.fecha.strftime("%d/%m/%Y")
+        hora_txt = cita.hora.strftime("%I:%M %p").lower()
+
+        # ── Correo al cliente ──
+        parrafos = [
+            "Hemos recibido tu información correctamente y queremos agradecerte por el "
+            "interés que depositas en nosotros. Para nosotros es un honor acompañarte "
+            "en la creación de espacios con carácter.",
+            "En breve uno de nuestros asesores se comunicará contigo para confirmar tu "
+            "cita y resolver cualquier inquietud.",
+        ]
+        extra = {}
+        if contrasena_temporal:
+            parrafos.append(
+                "También creamos una cuenta para ti, para que puedas comprar y seguir tus "
+                "pedidos. Esta es tu contraseña temporal (te pediremos cambiarla al iniciar sesión):"
+            )
+            extra["destacado"] = ("Contraseña temporal", contrasena_temporal)
+
+        enviar_correo(
+            "Solicitud de cita recibida — Mestizo Mobiliario",
+            [usuario.correo],
+            en_segundo_plano=True,
+            titulo="Tu cita está en camino",
+            saludo=f"Hola {usuario.nombre},",
+            parrafos=parrafos,
+            subtitulo_filas="Detalles de tu solicitud",
+            filas=[("Fecha solicitada", fecha_txt), ("Hora solicitada", hora_txt)],
+            **extra,
+        )
+
+        # ── Correo al admin ──
+        enviar_correo(
+            f"Nueva solicitud de cita — {usuario.nombre} {usuario.primerApellido}",
+            [settings.ADMIN_NOTIFY_EMAIL],
+            en_segundo_plano=True,
+            reply_to=[usuario.correo],
+            titulo="Nueva solicitud de cita",
+            parrafos=["Se registró una nueva solicitud de cita desde la página web."],
+            subtitulo_filas="Cliente y cita",
+            filas=[
+                ("Cliente", f"{usuario.nombre} {usuario.primerApellido} {usuario.segundoApellido}".strip()),
+                ("Identificación", usuario.identificacion),
+                ("Correo", usuario.correo),
+                ("Teléfono", usuario.telefono),
+                ("Fecha", fecha_txt),
+                ("Hora", hora_txt),
+                ("Descripción", cita.descripcion),
+            ],
+        )
+
+        return Response(response_data, status=status.HTTP_201_CREATED)
 
 
 @api_view(["GET"])
-@permission_classes([AllowAny])  # ← CORRECCIÓN: permite acceso sin token
+@permission_classes([AllowAny])
 def buscar_usuario(request):
-
-    identificacion = request.GET.get("identificacion")
-
+    identificacion = (request.GET.get("identificacion") or "").strip()
     if not identificacion:
         return Response({})
 
-    usuario = Usuario.objects.filter(
-        identificacion=identificacion
-    ).first()
-
+    usuario = Usuario.objects.filter(identificacion=identificacion).first()
     if not usuario:
         return Response({})
 
-    data = {
+    return Response({
         "identificacion": usuario.identificacion,
         "nombre": usuario.nombre,
         "primerApellido": usuario.primerApellido,
         "segundoApellido": usuario.segundoApellido,
         "correo": usuario.correo,
         "telefono": usuario.telefono,
-    }
-
-    return Response(data)
+    })

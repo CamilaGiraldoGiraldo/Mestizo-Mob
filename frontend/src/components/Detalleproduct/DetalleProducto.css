@@ -1,21 +1,3 @@
-/* ───────── FUENTES ───────── */
-
-@font-face {
-  font-family: 'Generica';
-  src: url('../../assets/fonts/Montserrat-Regular.ttf') format('opentype');
-  font-weight: 400;
-}
-
-@font-face {
-  font-family: 'Generica';
-  src: url('../../assets/fonts/Montserrat-SemiBold.ttf') format('opentype');
-  font-weight: 700;
-}
-
-* {
-  font-family: 'Generica', sans-serif;
-  box-sizing: border-box;
-}
 
 /* ═══════════════════════════════
    WRAPPER
@@ -50,7 +32,7 @@
   flex-direction: column;
   gap: 12px;
   position: sticky;
-  top: 24px;
+  top: calc(var(--header-h, 100px) + 20px);
 }
 
 /* Imagen principal */
@@ -69,7 +51,18 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.5s ease;
+  transition: transform 0.6s var(--ease-out, ease);
+  animation: dp-img-in 0.45s ease both;
+}
+
+@keyframes dp-img-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .dp-img-principal:hover img {
@@ -93,12 +86,19 @@
   justify-content: center;
   color: #1a1a1a;
   z-index: 2;
-  transition: background 0.2s;
+  transition: background 0.2s, opacity 0.3s ease, transform 0.3s ease;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+}
+
+.dp-img-principal:hover .dp-nav,
+.dp-nav:focus-visible {
+  opacity: 1;
 }
 
 .dp-nav:hover {
   background: #fff;
+  transform: translateY(-50%) scale(1.08);
 }
 
 .dp-nav.left {
@@ -212,6 +212,15 @@
   appearance: none;
 }
 
+.dp-color-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+  display: block;
+}
+
 .dp-color-btn:hover {
   transform: scale(1.12);
 }
@@ -258,8 +267,13 @@
   transition: background 0.15s;
 }
 
-.dp-cantidad button:hover {
+.dp-cantidad button:hover:not(:disabled) {
   background: #f5f5f5;
+}
+
+.dp-cantidad button:disabled {
+  color: #ccc;
+  cursor: default;
 }
 
 .dp-cantidad span {
@@ -625,5 +639,361 @@
   .dp-dimensiones {
     padding: 32px 16px 0;
     margin-top: 36px;
+  }
+}
+/* ═══════════════════════════════
+   DETALLES
+═══════════════════════════════ */
+
+.dp-breadcrumb {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 48px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #bbb;
+  animation: mm-fade 0.5s ease both;
+}
+
+.dp-breadcrumb a {
+  color: #999;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.dp-breadcrumb a:hover {
+  color: #8b3f1f;
+}
+
+.dp-breadcrumb em {
+  font-style: normal;
+  color: #1a1a1a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+}
+
+.dp-info > * {
+  animation: mm-fade-up 0.55s var(--ease-out, ease) both;
+}
+
+.dp-info > *:nth-child(2) { animation-delay: 0.05s; }
+.dp-info > *:nth-child(3) { animation-delay: 0.1s; }
+.dp-info > *:nth-child(4) { animation-delay: 0.15s; }
+.dp-info > *:nth-child(5) { animation-delay: 0.2s; }
+.dp-info > *:nth-child(n+6) { animation-delay: 0.25s; }
+
+.dp-skel {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.dp-sin-imagen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  font-size: 13px;
+  color: #c9b8a6;
+  background: linear-gradient(135deg, #f4f0eb, #ebe3d9);
+}
+
+/* Puntos de la galería */
+.dp-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+  padding: 6px 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(6px);
+}
+
+.dp-dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: rgba(26, 26, 26, 0.25);
+  cursor: pointer;
+  transition: width 0.35s var(--ease-out, ease), background 0.3s ease;
+}
+
+.dp-dots button.activa {
+  width: 20px;
+  background: #1a1a1a;
+}
+
+/* Disponibilidad */
+.dp-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #2e7d4f;
+}
+
+.dp-stock i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(46, 125, 79, 0.15);
+}
+
+.dp-stock.pocas {
+  color: #AF5C35;
+}
+
+.dp-stock.pocas i {
+  box-shadow: 0 0 0 3px rgba(175, 92, 53, 0.15);
+  animation: dot-ping-soft 1.6s ease-in-out infinite;
+}
+
+.dp-stock.agotado {
+  color: #999;
+}
+
+.dp-stock.agotado i {
+  box-shadow: none;
+}
+
+@keyframes dot-ping-soft {
+  50% {
+    box-shadow: 0 0 0 6px rgba(175, 92, 53, 0.05);
+  }
+}
+
+.dp-colores-label strong {
+  color: #1a1a1a;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: none;
+}
+
+.dp-btn-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dp-btn-add.is-added {
+  background: #2e7d4f;
+}
+
+.dp-ver-carrito {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #AF5C35;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dp-btn-wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  border-radius: 4px;
+  border: 1px solid #d9e9df;
+  background: #f4faf6;
+  color: #1f7a45;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.dp-btn-wa:hover {
+  background: #e7f5ec;
+  border-color: #b7dcc5;
+}
+
+.dp-medida-row {
+  animation: mm-fade-up 0.5s var(--ease-out, ease) both;
+}
+
+.dp-plano-card img {
+  transition: transform 0.5s var(--ease-out, ease);
+}
+
+.dp-plano-card:hover img {
+  transform: scale(1.03);
+}
+
+/* Estado vacío / error */
+.dp-estado {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 40px 20px;
+}
+
+.dp-estado h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.dp-estado p {
+  margin: 0;
+  color: #888;
+  font-size: 14px;
+}
+
+.dp-estado-acciones {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dp-estado-acciones button {
+  width: auto;
+  padding: 0 28px;
+}
+
+/* Pantalla completa */
+.dp-fs-close,
+.dp-fs-nav {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  z-index: 2;
+}
+
+.dp-fs-close:hover,
+.dp-fs-nav:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.dp-fs-close {
+  top: 20px;
+  right: 20px;
+}
+
+.dp-fs-nav {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.dp-fs-nav.left {
+  left: 20px;
+}
+
+.dp-fs-nav.right {
+  right: 20px;
+}
+
+.dp-fs-count {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.dp-fullscreen img {
+  cursor: default;
+}
+
+@media (hover: none) {
+  .dp-nav {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .dp-breadcrumb {
+    padding: 16px 32px 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .dp-breadcrumb {
+    padding: 12px 24px 0;
+  }
+
+  .dp-descripcion {
+    max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .dp-breadcrumb {
+    padding: 10px 16px 0;
+    font-size: 10px;
+  }
+
+  .dp-breadcrumb em {
+    max-width: 140px;
+  }
+
+  .dp-img-principal {
+    border-radius: 0;
+    margin: 0 -16px;
+    width: calc(100% + 32px);
+  }
+
+  .dp-fs-nav {
+    width: 40px;
+    height: 40px;
+  }
+
+  .dp-fs-nav.left {
+    left: 8px;
+  }
+
+  .dp-fs-nav.right {
+    right: 8px;
+  }
+
+  .dp-estado-acciones {
+    flex-direction: column;
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .dp-estado-acciones button {
+    width: 100%;
   }
 }

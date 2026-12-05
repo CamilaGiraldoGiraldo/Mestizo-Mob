@@ -1,87 +1,103 @@
-import React from "react";
+import React, { useState } from "react";
 import "../productos/productos.css";
 import { useCart } from "../../context/CartContext";
 import { useNavigate } from "react-router-dom";
+import { formatCOP } from "../../config";
 
-export default function ProductoCard({ producto }) {
+export default function ProductoCard({ producto, index = 0 }) {
   const { addToCart } = useCart();
   const navigate = useNavigate();
+  const [cargada, setCargada] = useState(false);
+  const [agregado, setAgregado] = useState(false);
 
-  const imagenes = producto.colores?.[0]?.imagenes || [];
-
+  const color = producto.colores?.[0];
+  const imagenes = color?.imagenes || [];
   const img1 = imagenes[0]?.imagen;
   const img2 = imagenes[1]?.imagen;
-  const img3 = imagenes[2]?.imagen;
-  const img4 = imagenes[3]?.imagen;
+  const agotado = Number(producto.stock) === 0;
+  const listo = cargada || !img1;
 
   const handleAdd = (e) => {
     e.stopPropagation();
+    if (agotado) return;
     addToCart({
       id: producto.id,
       nombre: producto.nombre,
-      precio: producto.precio,
+      precio: Number(producto.precio),
       imagen: img1,
       cantidad: 1,
+      color: color?.nombre,
     });
+    setAgregado(true);
+    setTimeout(() => setAgregado(false), 1400);
   };
 
-  const formatCOP = (precio) =>
-    new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(precio);
+  const abrir = () => navigate(`/producto/${producto.id}`);
 
   return (
-    <div
+    <article
       className="producto-card"
-      onClick={() => navigate(`/producto/${producto.id}`)}
+      style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
+      onClick={abrir}
+      onKeyDown={(e) => e.key === "Enter" && abrir()}
+      tabIndex={0}
+      role="link"
+      aria-label={`${producto.nombre}, ${formatCOP(producto.precio)}`}
     >
-      <div className="producto-img-container">
-        {/* Imagen principal */}
-        {img1 && (
+      <div className={`producto-img-container ${listo ? "is-loaded" : "skeleton"}`}>
+        {img1 ? (
           <img
             src={img1}
             alt={producto.nombre}
             className="img main-img"
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setCargada(true)}
+            onError={() => setCargada(true)}
           />
+        ) : (
+          <div className="producto-sin-imagen">
+            <span>Mestizo</span>
+          </div>
         )}
 
-        {/* Imagen hover */}
         {img2 && (
-          <img
-            src={img2}
-            alt={producto.nombre}
-            className="img hover-img"
-          />
-        )}
-        {/* Imagen hover */}
-        {img3 && (
-          <img
-            src={img3}
-            alt={producto.nombre}
-            className="img hover-img1"
-          />
+          <img src={img2} alt="" aria-hidden="true" className="img hover-img" loading="lazy" decoding="async" />
         )}
 
-        {producto.stock === 0 && (
-          <div className="out-stock">Agotado</div>
+        {agotado && <div className="out-stock">Agotado</div>}
+
+        {producto.colores?.length > 1 && (
+          <div className="card-swatches" aria-label={`${producto.colores.length} colores`}>
+            {producto.colores.slice(0, 4).map((c) => (
+              <span
+                key={c.id ?? c.nombre}
+                title={c.nombre}
+                style={
+                  c.imagen_url
+                    ? { backgroundImage: `url(${c.imagen_url})` }
+                    : { background: c.codigo_hex || "#ccc" }
+                }
+              />
+            ))}
+            {producto.colores.length > 4 && <em>+{producto.colores.length - 4}</em>}
+          </div>
         )}
       </div>
 
       <div className="producto-info">
+        <div className="categoria">{producto.categoria_nombre}</div>
         <h3>{producto.nombre}</h3>
         <div className="precio">{formatCOP(producto.precio)}</div>
-        <div className="categoria">{producto.categoria_nombre}</div>
 
         <button
-          className="btn-carrito"
+          className={`btn-carrito ${agregado ? "is-added" : ""}`}
           onClick={handleAdd}
-          disabled={producto.stock === 0}
+          disabled={agotado}
         >
-          {producto.stock === 0 ? "Sin stock" : "Añadir al carrito"}
+          {agotado ? "Sin stock" : agregado ? "✓ Añadido" : "Añadir al carrito"}
         </button>
       </div>
-    </div>
+    </article>
   );
 }

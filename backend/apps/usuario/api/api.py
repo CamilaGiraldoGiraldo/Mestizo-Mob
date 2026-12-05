@@ -1,7 +1,7 @@
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from apps.usuario.models import Usuario
-from apps.usuario.api.serializers import UsuarioSerializer
+from apps.usuario.serializers import UsuarioSerializer
 
 @api_view(['GET', 'POST'])
 def usuario_api_view(request):

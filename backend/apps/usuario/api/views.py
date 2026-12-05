@@ -1,185 +1,186 @@
-import random
+import logging
+import secrets
 import string
 
-from django.contrib.auth import authenticate
-from django.core.mail import send_mail
 from django.conf import settings
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.response import Response
+from django.contrib.auth import authenticate
+from django.db import IntegrityError, transaction
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.response import Response
 
-from apps.usuario.models import Usuario, CodigoRecuperacion
+from apps.usuario.models import CodigoRecuperacion, Usuario
 from apps.usuario.serializers import UsuarioSerializer
+from core.emails import enviar_correo
+
+logger = logging.getLogger(__name__)
 
 
 def generar_contrasena_temporal(longitud=10):
-    """Genera una contraseña temporal con letras y números."""
+    """Contraseña temporal criptográficamente segura (letras y números)."""
     caracteres = string.ascii_letters + string.digits
-    return ''.join(random.choices(caracteres, k=longitud))
+    return "".join(secrets.choice(caracteres) for _ in range(longitud))
 
 
-# ── ViewSet para el panel admin ───────────────────────────────
+def datos_usuario(usuario):
+    return {
+        "identificacion": usuario.identificacion,
+        "nombre":         usuario.nombre,
+        "primerApellido": usuario.primerApellido,
+        "correo":         usuario.correo,
+        "is_staff":       usuario.is_staff,
+        "is_superuser":   usuario.is_superuser,
+    }
+
+
+def _texto(request, campo):
+    valor = request.data.get(campo, "")
+    return str(valor).strip() if valor is not None else ""
+
+
+# ── ViewSet para el panel admin (solo staff) ──────────────────
 class UsuarioViewSet(viewsets.ModelViewSet):
-    queryset = Usuario.objects.all().order_by('nombre')
+    queryset = Usuario.objects.all().order_by("nombre")
     serializer_class = UsuarioSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
 
 
 # ── Registro público ──────────────────────────────────────────
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def registro_view(request):
     campos_requeridos = [
-        'identificacion', 'nombre', 'primerApellido',
-        'segundoApellido', 'correo', 'telefono'
+        "identificacion", "nombre", "primerApellido",
+        "segundoApellido", "correo", "telefono",
     ]
-    errores = {}
-
-    for campo in campos_requeridos:
-        if not request.data.get(campo, '').strip():
-            errores[campo] = 'Este campo es requerido.'
-
+    errores = {c: "Este campo es requerido." for c in campos_requeridos if not _texto(request, c)}
     if errores:
         return Response(errores, status=status.HTTP_400_BAD_REQUEST)
 
-    correo = request.data.get('correo', '').strip().lower()
-    if Usuario.objects.filter(correo=correo).exists():
-        return Response(
-            {'correo': 'Ya existe una cuenta con este correo.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+    correo = _texto(request, "correo").lower()
+    identificacion = _texto(request, "identificacion")
 
-    identificacion = request.data.get('identificacion', '').strip()
+    if Usuario.objects.filter(correo__iexact=correo).exists():
+        return Response(
+            {"correo": "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     if Usuario.objects.filter(identificacion=identificacion).exists():
         return Response(
-            {'identificacion': 'Ya existe una cuenta con esta identificación.'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"identificacion": "Ya existe una cuenta con esta identificación."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Generar contraseña temporal
     contrasena_temporal = generar_contrasena_temporal()
 
     try:
-        usuario = Usuario.objects.create_user(
-            identificacion          = identificacion,
-            nombre                  = request.data.get('nombre', '').strip(),
-            primerApellido          = request.data.get('primerApellido', '').strip(),
-            segundoApellido         = request.data.get('segundoApellido', '').strip(),
-            correo                  = correo,
-            telefono                = request.data.get('telefono', '').strip(),
-            password                = contrasena_temporal,
-            debe_cambiar_contrasena = True,
-        )
-    except Exception as e:
-        return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            usuario = Usuario.objects.create_user(
+                identificacion          = identificacion,
+                nombre                  = _texto(request, "nombre"),
+                primerApellido          = _texto(request, "primerApellido"),
+                segundoApellido         = _texto(request, "segundoApellido"),
+                correo                  = correo,
+                telefono                = _texto(request, "telefono"),
+                password                = contrasena_temporal,
+                debe_cambiar_contrasena = True,
+            )
 
-    # Enviar contraseña temporal por correo
-    try:
-        send_mail(
-            subject='Bienvenido a Mestizo Mobiliario — Tu contraseña temporal',
-            message=(
-                f'Hola {usuario.nombre},\n\n'
-                f'Tu cuenta ha sido creada exitosamente.\n\n'
-                f'Tu contraseña temporal es: {contrasena_temporal}\n\n'
-                f'Por seguridad, te pediremos cambiarla la próxima vez que inicies sesión.\n\n'
-                f'Gracias por elegirnos.'
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[correo],
-            fail_silently=False,
+            # Si el correo no sale, se revierte la creación del usuario
+            enviar_correo(
+                "Bienvenido a Mestizo Mobiliario — Tu contraseña temporal",
+                [correo],
+                fail_silently=False,
+                titulo="¡Bienvenido a Mestizo!",
+                saludo=f"Hola {usuario.nombre},",
+                parrafos=[
+                    "Tu cuenta ha sido creada exitosamente. Para nosotros es un honor "
+                    "acompañarte en la creación de espacios con carácter.",
+                    "Esta es tu contraseña temporal. Por seguridad te pediremos "
+                    "cambiarla la próxima vez que inicies sesión.",
+                ],
+                destacado=("Contraseña temporal", contrasena_temporal),
+                boton=("Visitar la tienda", f"{settings.FRONTEND_URL}/productos"),
+            )
+    except IntegrityError:
+        return Response(
+            {"error": "Ya existe una cuenta con estos datos."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
     except Exception:
-        # Si el correo falla, eliminamos el usuario para no dejar huérfanos
-        usuario.delete()
+        logger.exception("Registro fallido para %s", correo)
         return Response(
-            {'error': 'No se pudo enviar el correo. Verifica la dirección e intenta de nuevo.'},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            {"error": "No pudimos enviar el correo con tu contraseña. "
+                      "Verifica la dirección e inténtalo de nuevo en unos minutos."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    # Login automático tras registro
     token, _ = Token.objects.get_or_create(user=usuario)
-
     return Response({
-        'token': token.key,
-        'debe_cambiar_contrasena': False,  # recién registrado va directo al envío
-        'user': {
-            'identificacion': usuario.identificacion,
-            'nombre':         usuario.nombre,
-            'primerApellido': usuario.primerApellido,
-            'correo':         usuario.correo,
-        }
+        "token": token.key,
+        "debe_cambiar_contrasena": False,  # recién registrado va directo al envío
+        "user": datos_usuario(usuario),
     }, status=status.HTTP_201_CREATED)
 
 
 # ── Login público ─────────────────────────────────────────────
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def login_view(request):
-    correo     = request.data.get('correo')
-    contrasena = request.data.get('contrasena')
+    correo = _texto(request, "correo").lower()
+    contrasena = request.data.get("contrasena") or ""
 
     if not correo or not contrasena:
         return Response(
-            {'error': 'Correo y contraseña son requeridos.'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"error": "Correo y contraseña son requeridos."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     usuario = authenticate(request, username=correo, password=contrasena)
+    if usuario is None:
+        # Permite correos guardados con mayúsculas en registros antiguos
+        existente = Usuario.objects.filter(correo__iexact=correo).first()
+        if existente and existente.correo != correo:
+            usuario = authenticate(request, username=existente.correo, password=contrasena)
 
     if usuario is None:
         return Response(
-            {'error': 'Correo o contraseña incorrectos.'},
-            status=status.HTTP_401_UNAUTHORIZED
+            {"error": "Correo o contraseña incorrectos."},
+            status=status.HTTP_401_UNAUTHORIZED,
         )
 
     if not usuario.is_active:
         return Response(
-            {'error': 'Esta cuenta está desactivada.'},
-            status=status.HTTP_403_FORBIDDEN
+            {"error": "Esta cuenta está desactivada."},
+            status=status.HTTP_403_FORBIDDEN,
         )
 
     token, _ = Token.objects.get_or_create(user=usuario)
-
     return Response({
-        'token': token.key,
-        'debe_cambiar_contrasena': usuario.debe_cambiar_contrasena,
-        'user': {
-            'identificacion': usuario.identificacion,
-            'nombre':         usuario.nombre,
-            'primerApellido': usuario.primerApellido,
-            'correo':         usuario.correo,
-            'is_staff':       usuario.is_staff,
-            'is_superuser':   usuario.is_superuser,
-        }
+        "token": token.key,
+        "debe_cambiar_contrasena": usuario.debe_cambiar_contrasena,
+        "user": datos_usuario(usuario),
     }, status=status.HTTP_200_OK)
 
 
 # ── Cambiar contraseña temporal ───────────────────────────────
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def cambiar_contrasena_view(request):
-    nueva = request.data.get('nueva_contrasena', '')
-    confirmar = request.data.get('confirmar_contrasena', '')
+    nueva = request.data.get("nueva_contrasena") or ""
+    confirmar = request.data.get("confirmar_contrasena") or ""
 
     if not nueva or not confirmar:
+        return Response({"error": "Ambos campos son requeridos."}, status=status.HTTP_400_BAD_REQUEST)
+    if len(nueva) < 8:
         return Response(
-            {'error': 'Ambos campos son requeridos.'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"error": "La contraseña debe tener al menos 8 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
-
-    if len(nueva) < 6:
-        return Response(
-            {'nueva_contrasena': 'La contraseña debe tener al menos 6 caracteres.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
     if nueva != confirmar:
-        return Response(
-            {'confirmar_contrasena': 'Las contraseñas no coinciden.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"error": "Las contraseñas no coinciden."}, status=status.HTTP_400_BAD_REQUEST)
 
     usuario = request.user
     usuario.set_password(nueva)
@@ -188,112 +189,88 @@ def cambiar_contrasena_view(request):
 
     # Regenerar token tras cambio de contraseña
     Token.objects.filter(user=usuario).delete()
-    token, _ = Token.objects.get_or_create(user=usuario)
+    token = Token.objects.create(user=usuario)
 
     return Response({
-        'token': token.key,
-        'user': {
-            'identificacion': usuario.identificacion,
-            'nombre':         usuario.nombre,
-            'primerApellido': usuario.primerApellido,
-            'correo':         usuario.correo,
-            'is_staff':       usuario.is_staff,
-            'is_superuser':   usuario.is_superuser,
-        },
-        'mensaje': 'Contraseña actualizada correctamente.',
+        "token": token.key,
+        "user": datos_usuario(usuario),
+        "mensaje": "Contraseña actualizada correctamente.",
     }, status=status.HTTP_200_OK)
 
 
 # ── Enviar código de recuperación ─────────────────────────────
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def enviar_codigo_view(request):
-    correo = request.data.get('correo', '').strip().lower()
+    correo = _texto(request, "correo").lower()
+    respuesta_neutra = {"mensaje": "Si el correo está registrado, recibirás un código."}
 
     if not correo:
-        return Response(
-            {'error': 'El correo es requerido.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"error": "El correo es requerido."}, status=status.HTTP_400_BAD_REQUEST)
 
-    try:
-        usuario = Usuario.objects.get(correo=correo)
-    except Usuario.DoesNotExist:
-        return Response(
-            {'mensaje': 'Si el correo está registrado, recibirás un código.'},
-            status=status.HTTP_200_OK
-        )
+    usuario = Usuario.objects.filter(correo__iexact=correo).first()
+    if not usuario:
+        return Response(respuesta_neutra, status=status.HTTP_200_OK)
 
     codigo_obj = CodigoRecuperacion.generar(usuario)
 
-    send_mail(
-        subject='Código de recuperación — Mestizo Mobiliario',
-        message=(
-            f'Hola {usuario.nombre},\n\n'
-            f'Tu código de recuperación es: {codigo_obj.codigo}\n\n'
-            f'Este código es válido por 15 minutos.\n\n'
-            f'Si no solicitaste esto, ignora este mensaje.'
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[correo],
-        fail_silently=False,
+    enviado = enviar_correo(
+        "Código de recuperación — Mestizo Mobiliario",
+        [usuario.correo],
+        titulo="Recupera tu contraseña",
+        saludo=f"Hola {usuario.nombre},",
+        parrafos=[
+            "Recibimos una solicitud para restablecer la contraseña de tu cuenta. "
+            "Usa este código, válido por 15 minutos:",
+        ],
+        destacado=("Código de verificación", codigo_obj.codigo),
     )
-
-    return Response(
-        {'mensaje': 'Si el correo está registrado, recibirás un código.'},
-        status=status.HTTP_200_OK
-    )
+    if not enviado:
+        return Response(
+            {"error": "No pudimos enviar el código en este momento. Inténtalo de nuevo en unos minutos."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    return Response(respuesta_neutra, status=status.HTTP_200_OK)
 
 
 # ── Verificar código y cambiar contraseña ─────────────────────
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def resetear_contrasena_view(request):
-    correo           = request.data.get('correo', '').strip().lower()
-    codigo           = request.data.get('codigo', '').strip()
-    nueva_contrasena = request.data.get('nueva_contrasena', '')
+    correo           = _texto(request, "correo").lower()
+    codigo           = _texto(request, "codigo")
+    nueva_contrasena = request.data.get("nueva_contrasena") or ""
 
     if not correo or not codigo or not nueva_contrasena:
         return Response(
-            {'error': 'Correo, código y nueva contraseña son requeridos.'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"error": "Correo, código y nueva contraseña son requeridos."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
-
     if len(nueva_contrasena) < 8:
         return Response(
-            {'error': 'La contraseña debe tener al menos 8 caracteres.'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"error": "La contraseña debe tener al menos 8 caracteres."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
-    try:
-        usuario = Usuario.objects.get(correo=correo)
-    except Usuario.DoesNotExist:
-        return Response(
-            {'error': 'Código inválido o expirado.'},
-            status=status.HTTP_400_BAD_REQUEST
+    usuario = Usuario.objects.filter(correo__iexact=correo).first()
+    codigo_obj = None
+    if usuario:
+        codigo_obj = (
+            CodigoRecuperacion.objects
+            .filter(usuario=usuario, codigo=codigo, usado=False)
+            .order_by("-creado")
+            .first()
         )
-
-    codigo_obj = (
-        CodigoRecuperacion.objects
-        .filter(usuario=usuario, codigo=codigo, usado=False)
-        .order_by('-creado')
-        .first()
-    )
 
     if not codigo_obj or not codigo_obj.esta_vigente():
-        return Response(
-            {'error': 'Código inválido o expirado.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"error": "Código inválido o expirado."}, status=status.HTTP_400_BAD_REQUEST)
 
     usuario.set_password(nueva_contrasena)
+    usuario.debe_cambiar_contrasena = False
     usuario.save()
     codigo_obj.usado = True
     codigo_obj.save()
 
     Token.objects.filter(user=usuario).delete()
 
-    return Response(
-        {'mensaje': 'Contraseña actualizada correctamente.'},
-        status=status.HTTP_200_OK
-    )
+    return Response({"mensaje": "Contraseña actualizada correctamente."}, status=status.HTTP_200_OK)

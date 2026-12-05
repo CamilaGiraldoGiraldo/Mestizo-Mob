@@ -35,11 +35,25 @@ class PedidoSerializer(serializers.ModelSerializer):
             'direccion', 'ciudad', 'departamento', 'codigo_postal',
             'items',
         ]
-        read_only_fields = ['id', 'fecha']
+        # El total y el estado los decide el servidor, no el navegador
+        read_only_fields = ['id', 'fecha', 'total', 'estado']
+
+    def validate_items(self, items):
+        if not items:
+            raise serializers.ValidationError('El pedido debe tener al menos un producto.')
+        for item in items:
+            if item.get('cantidad', 0) < 1:
+                raise serializers.ValidationError('La cantidad mínima por producto es 1.')
+        return items
 
     def create(self, validated_data):
+        from django.db import transaction
+
         items_data = validated_data.pop('items')
-        pedido = Pedido.objects.create(**validated_data)
-        for item in items_data:
-            PedidoItem.objects.create(pedido=pedido, **item)
+        total = sum(item['producto'].precio * item['cantidad'] for item in items_data)
+        with transaction.atomic():
+            pedido = Pedido.objects.create(total=total, **validated_data)
+            PedidoItem.objects.bulk_create(
+                PedidoItem(pedido=pedido, **item) for item in items_data
+            )
         return pedido

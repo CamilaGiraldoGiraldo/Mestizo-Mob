@@ -1,76 +1,73 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { FiLock, FiCheck } from "react-icons/fi";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../context/AuthContext";
+import { API, AUTH, WOMPI_PUBLIC_KEY, fetchJSON, formatCOP } from "../../config";
 import "./checkout.css";
 
-const BASE_URL = "http://192.168.1.9:8000";
+const DEPARTAMENTOS = [
+  "Amazonas", "Antioquia", "Arauca", "Atlántico", "Bogotá D.C.", "Bolívar", "Boyacá", "Caldas",
+  "Caquetá", "Casanare", "Cauca", "Cesar", "Chocó", "Córdoba", "Cundinamarca", "Guainía",
+  "Guaviare", "Huila", "La Guajira", "Magdalena", "Meta", "Nariño", "Norte de Santander",
+  "Putumayo", "Quindío", "Risaralda", "San Andrés y Providencia", "Santander", "Sucre",
+  "Tolima", "Valle del Cauca", "Vaupés", "Vichada",
+];
+
+// Campo reutilizable con etiqueta y error
+function Campo({ label, name, value, onChange, error, type = "text", ...rest }) {
+  return (
+    <div className="ck-field">
+      <label className="ck-label" htmlFor={`ck-${name}`}>{label}</label>
+      <input
+        id={`ck-${name}`}
+        className={`ck-input ${error ? "ck-input--error" : ""}`}
+        name={name}
+        type={type}
+        value={value}
+        onChange={onChange}
+        {...rest}
+      />
+      {error && <span className="ck-field-error">{error}</span>}
+    </div>
+  );
+}
 
 export default function Checkout() {
   const { cart, totalPrice, clearCart } = useCart();
-  const { token, setSession } = useAuth();
+  const { token, setSession, logout } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState(token ? "shipping" : "login");
 
-  // WOMPI
+  // Pedido confirmado (se guarda una copia porque el carrito se vacía)
   const [pedidoCreado, setPedidoCreado] = useState(null);
+  const [resumenPedido, setResumenPedido] = useState(null);
   const [firma, setFirma] = useState(null);
+  const [errorPago, setErrorPago] = useState("");
 
-  // Formularios
-  const [shipForm, setShipForm] = useState({
-    direccion: "",
-    ciudad: "",
-    estado: "",
-    codigo_postal: "",
-  });
-
-  const [loginForm, setLoginForm] = useState({
-    correo: "",
-    contrasena: "",
-  });
-
+  const [shipForm, setShipForm] = useState({ direccion: "", ciudad: "", estado: "", codigo_postal: "" });
+  const [loginForm, setLoginForm] = useState({ correo: "", contrasena: "" });
   const [regForm, setRegForm] = useState({
-    identificacion: "",
-    nombre: "",
-    primerApellido: "",
-    segundoApellido: "",
-    correo: "",
-    telefono: "",
+    identificacion: "", nombre: "", primerApellido: "", segundoApellido: "", correo: "", telefono: "",
   });
-
-  const [pwForm, setPwForm] = useState({
-    nueva_contrasena: "",
-    confirmar_contrasena: "",
-  });
-
+  const [pwForm, setPwForm] = useState({ nueva_contrasena: "", confirmar_contrasena: "" });
   const [tempToken, setTempToken] = useState(null);
+  const [registroOk, setRegistroOk] = useState(false);
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    if (token) setMode("shipping");
-  }, [token]);
-
-  // Helpers
-  const formatCOP = (precio) =>
-    new Intl.NumberFormat("es-CO", {
-      style: "currency",
-      currency: "COP",
-      minimumFractionDigits: 0,
-    }).format(precio);
+    if (token && mode !== "change_password") setMode("shipping");
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearErrors = () => setErrors({});
 
-  // FIX 2: handler genérico que mantiene controlled components
   const handleChange = (setter) => (e) => {
     const { name, value } = e.target;
     setter((p) => ({ ...p, [name]: value }));
-    if (errors[name]) {
-      setErrors((p) => ({ ...p, [name]: "" }));
-    }
+    if (errors[name]) setErrors((p) => ({ ...p, [name]: "" }));
   };
 
   // VALIDACIONES
@@ -96,30 +93,30 @@ export default function Checkout() {
     if (!regForm.nombre.trim()) e.nombre = "El nombre es requerido";
     if (!regForm.primerApellido.trim()) e.primerApellido = "El primer apellido es requerido";
     if (!regForm.segundoApellido.trim()) e.segundoApellido = "El segundo apellido es requerido";
-    if (!regForm.correo.trim()) {
-      e.correo = "El correo es requerido";
-    } else if (!/\S+@\S+\.\S+/.test(regForm.correo)) {
-      e.correo = "Correo inválido";
-    }
-    if (!regForm.telefono.trim()) {
-      e.telefono = "El teléfono es requerido";
-    } else if (!/^\d{7,10}$/.test(regForm.telefono)) {
-      e.telefono = "Debe tener 7-10 dígitos";
-    }
+    if (!regForm.correo.trim()) e.correo = "El correo es requerido";
+    else if (!/\S+@\S+\.\S+/.test(regForm.correo)) e.correo = "Correo inválido";
+    if (!regForm.telefono.trim()) e.telefono = "El teléfono es requerido";
+    else if (!/^\d{7,10}$/.test(regForm.telefono)) e.telefono = "Debe tener 7-10 dígitos";
     return e;
   };
 
   const validatePassword = () => {
     const e = {};
-    if (!pwForm.nueva_contrasena) {
-      e.nueva_contrasena = "La contraseña es requerida";
-    } else if (pwForm.nueva_contrasena.length < 6) {
-      e.nueva_contrasena = "Mínimo 6 caracteres";
-    }
-    if (pwForm.nueva_contrasena !== pwForm.confirmar_contrasena) {
-      e.confirmar_contrasena = "Las contraseñas no coinciden";
-    }
+    if (!pwForm.nueva_contrasena) e.nueva_contrasena = "La contraseña es requerida";
+    else if (pwForm.nueva_contrasena.length < 8) e.nueva_contrasena = "Mínimo 8 caracteres";
+    if (pwForm.nueva_contrasena !== pwForm.confirmar_contrasena) e.confirmar_contrasena = "Las contraseñas no coinciden";
     return e;
+  };
+
+  // Errores de campo que devuelve el backend ({ correo: "..." })
+  const aplicarErroresServidor = (err) => {
+    const campos = {};
+    if (err.data && typeof err.data === "object") {
+      Object.entries(err.data).forEach(([k, v]) => {
+        if (!["error", "detail"].includes(k)) campos[k] = Array.isArray(v) ? v[0] : String(v);
+      });
+    }
+    setErrors({ ...campos, global: err.message });
   };
 
   // LOGIN
@@ -130,13 +127,11 @@ export default function Checkout() {
     setLoading(true);
     clearErrors();
     try {
-      const res = await fetch(`${BASE_URL}/usuario/auth/login/`, {
+      const data = await fetchJSON(`${AUTH}/login/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correo: loginForm.correo, contrasena: loginForm.contrasena }),
+        body: JSON.stringify({ correo: loginForm.correo.trim(), contrasena: loginForm.contrasena }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Correo o contraseña incorrectos");
       if (data.debe_cambiar_contrasena) {
         setTempToken(data.token);
         setMode("change_password");
@@ -145,7 +140,7 @@ export default function Checkout() {
         setMode("shipping");
       }
     } catch (err) {
-      setErrors({ global: err.message });
+      aplicarErroresServidor(err);
     } finally {
       setLoading(false);
     }
@@ -159,24 +154,18 @@ export default function Checkout() {
     setLoading(true);
     clearErrors();
     try {
-      const res = await fetch(`${BASE_URL}/usuario/auth/registro/`, {
+      const data = await fetchJSON(`${AUTH}/registro/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          identificacion: regForm.identificacion,
-          nombre: regForm.nombre,
-          primerApellido: regForm.primerApellido,
-          segundoApellido: regForm.segundoApellido,
-          correo: regForm.correo,
-          telefono: regForm.telefono,
-        }),
+        body: JSON.stringify(Object.fromEntries(
+          Object.entries(regForm).map(([k, v]) => [k, v.trim()])
+        )),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al registrarse");
       setSession({ token: data.token, user: data.user });
+      setRegistroOk(true);
       setMode("shipping");
     } catch (err) {
-      setErrors({ global: err.message });
+      aplicarErroresServidor(err);
     } finally {
       setLoading(false);
     }
@@ -190,21 +179,16 @@ export default function Checkout() {
     setLoading(true);
     clearErrors();
     try {
-      const res = await fetch(`${BASE_URL}/usuario/auth/cambiar-contrasena/`, {
+      const data = await fetchJSON(`${AUTH}/cambiar-contrasena/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Token ${tempToken}` },
-        body: JSON.stringify({
-          nueva_contrasena: pwForm.nueva_contrasena,
-          confirmar_contrasena: pwForm.confirmar_contrasena,
-        }),
+        body: JSON.stringify(pwForm),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Error al cambiar la contraseña");
       setSession({ token: data.token, user: data.user });
       setTempToken(null);
       setMode("shipping");
     } catch (err) {
-      setErrors({ global: err.message });
+      aplicarErroresServidor(err);
     } finally {
       setLoading(false);
     }
@@ -217,80 +201,62 @@ export default function Checkout() {
     if (Object.keys(valErrors).length > 0) { setErrors(valErrors); return; }
     setLoading(true);
     clearErrors();
+    const authHeaders = { "Content-Type": "application/json", Authorization: `Token ${token}` };
     try {
-      const authHeaders = {
-        "Content-Type": "application/json",
-        Authorization: `Token ${token}`,
-      };
-
-      const pedidoRes = await fetch(`${BASE_URL}/api/pedidos/`, {
+      const pedidoData = await fetchJSON(`${API}/pedidos/`, {
         method: "POST",
         headers: authHeaders,
         body: JSON.stringify({
-          items: cart.map((item) => ({
-            producto: item.id,
-            cantidad: item.cantidad,
-            precio_unitario: item.precio,
-          })),
-          total: totalPrice,
+          items: cart.map((item) => ({ producto: item.id, cantidad: item.cantidad })),
         }),
       });
 
-      const pedidoData = await pedidoRes.json();
-      if (!pedidoRes.ok) throw new Error(pedidoData?.error || "Error al crear el pedido");
-
-      const envioRes = await fetch(`${BASE_URL}/api/envios/`, {
+      await fetchJSON(`${API}/envios/`, {
         method: "POST",
         headers: authHeaders,
-        body: JSON.stringify({
-          pedido: pedidoData.id,
-          direccion: shipForm.direccion,
-          ciudad: shipForm.ciudad,
-          estado: shipForm.estado,
-          codigo_postal: shipForm.codigo_postal,
-        }),
+        body: JSON.stringify({ pedido: pedidoData.id, ...shipForm }),
       });
 
-      if (!envioRes.ok) {
-        const envioData = await envioRes.json();
-        throw new Error(envioData?.error || "Error al registrar el envío");
-      }
-
+      setResumenPedido({ items: cart, total: Number(pedidoData.total), envio: shipForm });
       setPedidoCreado(pedidoData);
-
-      // FIX 4: vaciar carrito al crear el pedido exitosamente
-      if (typeof clearCart === "function") clearCart();
-
+      clearCart();
     } catch (err) {
-      setErrors({ global: err.message || "Ocurrió un error. Intenta de nuevo." });
+      if (err.status === 401) {
+        logout();
+        setErrors({ global: "Tu sesión expiró. Inicia sesión de nuevo para continuar." });
+        setMode("login");
+      } else {
+        aplicarErroresServidor(err);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  // FIRMA WOMPI
+  // FIRMA WOMPI (el monto lo decide el servidor)
   useEffect(() => {
     if (!pedidoCreado) return;
     const reference = `pedido_${pedidoCreado.id}`;
-    const amount = pedidoCreado.total * 100;
-    fetch(`${BASE_URL}/api/pedidos/wompi/firma/?reference=${reference}&amount=${amount}&currency=COP`)
-      .then((res) => res.json())
-      .then((data) => setFirma(data.signature));
+    const amount = Math.round(Number(pedidoCreado.total) * 100);
+    fetchJSON(`${API}/pedidos/wompi/firma/?reference=${reference}&amount=${amount}&currency=COP`)
+      .then((data) => setFirma(data.signature))
+      .catch(() => setErrorPago("No pudimos preparar el pago en línea. Tu pedido quedó registrado y un asesor te contactará."));
   }, [pedidoCreado]);
 
   // BOTÓN WOMPI
   useEffect(() => {
     if (!firma || !pedidoCreado) return;
     const reference = `pedido_${pedidoCreado.id}`;
-    const amount = pedidoCreado.total * 100;
+    const amount = Math.round(Number(pedidoCreado.total) * 100);
     const script = document.createElement("script");
     script.src = "https://checkout.wompi.co/widget.js";
     script.setAttribute("data-render", "button");
-    script.setAttribute("data-public-key", "pub_test_oXXEBOomillions");
+    script.setAttribute("data-public-key", WOMPI_PUBLIC_KEY);
     script.setAttribute("data-currency", "COP");
-    script.setAttribute("data-amount-in-cents", amount);
+    script.setAttribute("data-amount-in-cents", String(amount));
     script.setAttribute("data-reference", reference);
     script.setAttribute("data-signature:integrity", firma);
+    script.setAttribute("data-redirect-url", `${window.location.origin}/landing`);
     const container = document.getElementById("wompi-button");
     if (container) {
       container.innerHTML = "";
@@ -298,16 +264,41 @@ export default function Checkout() {
     }
   }, [firma, pedidoCreado]);
 
-  // PAGO WOMPI
-  if (pedidoCreado && firma) {
+  // ── PEDIDO CREADO → PAGO ──
+  if (pedidoCreado) {
     return (
       <div className="ck-wrapper">
         <div className="ck-success">
-          <div className="ck-success-icon">✓</div>
-          <h2 className="ck-success-title">Pedido creado</h2>
-          <p className="ck-success-sub">Finaliza tu pago para completar la compra</p>
-          <div id="wompi-button"></div>
-          <button className="ck-btn-back" onClick={() => navigate("/")}>
+          <div className="ck-success-icon"><FiCheck /></div>
+          <h2 className="ck-success-title">¡Pedido #{pedidoCreado.id} creado!</h2>
+          <p className="ck-success-sub">
+            Te enviamos el resumen a tu correo. Finaliza tu pago para completar la compra.
+          </p>
+
+          {resumenPedido && (
+            <div className="ck-success-resumen">
+              {resumenPedido.items.map((it) => (
+                <div key={it.key || it.id} className="ck-success-item">
+                  <span>{it.nombre} <em>× {it.cantidad}</em></span>
+                  <span>{formatCOP(it.precio * it.cantidad)}</span>
+                </div>
+              ))}
+              <div className="ck-success-item ck-success-total">
+                <span>Total</span>
+                <span>{formatCOP(resumenPedido.total)}</span>
+              </div>
+            </div>
+          )}
+
+          {errorPago ? (
+            <p className="ck-error-global">{errorPago}</p>
+          ) : !firma ? (
+            <p className="ck-success-sub"><span className="spinner" />Preparando pago seguro…</p>
+          ) : null}
+          <div id="wompi-button" className="ck-wompi"></div>
+          {firma && <p className="ck-secure"><FiLock /> Pago seguro procesado por Wompi</p>}
+
+          <button className="ck-btn-back" onClick={() => navigate("/landing")}>
             Volver al inicio
           </button>
         </div>
@@ -315,29 +306,14 @@ export default function Checkout() {
     );
   }
 
-  // FIX 3: pantalla de éxito alcanzable (success se activa desde otro flujo si aplica)
-  if (success) {
-    return (
-      <div className="ck-wrapper">
-        <div className="ck-success">
-          <div className="ck-success-icon">✓</div>
-          <h2 className="ck-success-title">¡Pedido confirmado!</h2>
-          <p className="ck-success-sub">Recibimos tu orden.</p>
-          <button className="ck-btn-back" onClick={() => navigate("/")}>
-            Volver a la tienda
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // CARRITO VACÍO
+  // ── CARRITO VACÍO ──
   if (cart.length === 0) {
     return (
       <div className="ck-wrapper">
         <div className="ck-success">
-          <p className="ck-success-sub">Tu carrito está vacío.</p>
-          <button className="ck-btn-back" onClick={() => navigate("/")}>
+          <p className="ck-success-title">Tu carrito está vacío</p>
+          <p className="ck-success-sub">Explora nuestras piezas y encuentra la ideal para tu espacio.</p>
+          <button className="ck-btn-back" onClick={() => navigate("/productos")}>
             Ir a la tienda
           </button>
         </div>
@@ -345,35 +321,53 @@ export default function Checkout() {
     );
   }
 
+  const pasoActual = mode === "shipping" ? 2 : 1;
+
   return (
     <div className="ck-wrapper">
       <div className="ck-inner">
+
+        {/* Indicador de pasos */}
+        <ol className="ck-progress" aria-label="Pasos de la compra">
+          {["Cuenta", "Envío", "Pago"].map((label, i) => (
+            <li
+              key={label}
+              className={`${i + 1 < pasoActual ? "done" : ""} ${i + 1 === pasoActual ? "active" : ""}`}
+            >
+              <span className="ck-progress-num">{i + 1 < pasoActual ? <FiCheck /> : i + 1}</span>
+              <span className="ck-progress-label">{label}</span>
+            </li>
+          ))}
+        </ol>
+
         <div className="ck-grid">
 
           {/* IZQUIERDA */}
-          <div>
+          <div className="ck-left" key={mode}>
 
-            {errors.global && (
-              <div className="ck-error-global">{errors.global}</div>
-            )}
+            {errors.global && <div className="ck-error-global" role="alert">{errors.global}</div>}
 
-            {/* FIX 5: botones para alternar entre login y registro */}
             {(mode === "login" || mode === "register") && (
-              <div className="ck-auth-tabs">
+              <div className="ck-auth-tabs" role="tablist">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={mode === "login"}
                   className={`ck-tab ${mode === "login" ? "ck-tab--active" : ""}`}
                   onClick={() => { setMode("login"); clearErrors(); }}
                 >
-                  Iniciar sesión
+                  Ya tengo cuenta
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={mode === "register"}
                   className={`ck-tab ${mode === "register" ? "ck-tab--active" : ""}`}
                   onClick={() => { setMode("register"); clearErrors(); }}
                 >
-                  Registrarse
+                  Soy nuevo
                 </button>
+                <span className={`ck-tab-ink ${mode === "register" ? "right" : ""}`} />
               </div>
             )}
 
@@ -381,116 +375,42 @@ export default function Checkout() {
             {mode === "login" && (
               <>
                 <h2 className="ck-section-title">Iniciar sesión</h2>
-                <form className="ck-form" onSubmit={handleLoginSubmit}>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Correo</label>
-                    {/* FIX 2: value controlado */}
-                    <input
-                      className={`ck-input ${errors.correo ? "ck-input--error" : ""}`}
-                      name="correo"
-                      value={loginForm.correo}
-                      onChange={handleChange(setLoginForm)}
-                    />
-                    {/* FIX 1: mostrar error */}
-                    {errors.correo && <span className="ck-field-error">{errors.correo}</span>}
-                  </div>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Contraseña</label>
-                    <input
-                      className={`ck-input ${errors.contrasena ? "ck-input--error" : ""}`}
-                      type="password"
-                      name="contrasena"
-                      value={loginForm.contrasena}
-                      onChange={handleChange(setLoginForm)}
-                    />
-                    {errors.contrasena && <span className="ck-field-error">{errors.contrasena}</span>}
-                  </div>
-
+                <form className="ck-form" onSubmit={handleLoginSubmit} noValidate>
+                  <Campo label="Correo" name="correo" type="email" autoComplete="email"
+                    value={loginForm.correo} onChange={handleChange(setLoginForm)} error={errors.correo} />
+                  <Campo label="Contraseña" name="contrasena" type="password" autoComplete="current-password"
+                    value={loginForm.contrasena} onChange={handleChange(setLoginForm)} error={errors.contrasena} />
                   <button className="ck-btn-submit" disabled={loading}>
-                    {loading ? "Cargando..." : "Iniciar sesión"}
+                    {loading ? <><span className="spinner" />Entrando…</> : "Iniciar sesión"}
                   </button>
                 </form>
               </>
             )}
 
-            {/* REGISTRO — FIX 5: ahora es alcanzable */}
+            {/* REGISTRO */}
             {mode === "register" && (
               <>
                 <h2 className="ck-section-title">Crear cuenta</h2>
-                <form className="ck-form" onSubmit={handleRegisterSubmit}>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Identificación</label>
-                    <input
-                      className={`ck-input ${errors.identificacion ? "ck-input--error" : ""}`}
-                      name="identificacion"
-                      value={regForm.identificacion}
-                      onChange={handleChange(setRegForm)}
-                    />
-                    {errors.identificacion && <span className="ck-field-error">{errors.identificacion}</span>}
-                  </div>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Nombre</label>
-                    <input
-                      className={`ck-input ${errors.nombre ? "ck-input--error" : ""}`}
-                      name="nombre"
-                      value={regForm.nombre}
-                      onChange={handleChange(setRegForm)}
-                    />
-                    {errors.nombre && <span className="ck-field-error">{errors.nombre}</span>}
-                  </div>
-
+                <p className="ck-help">
+                  Te enviaremos una contraseña temporal a tu correo para que puedas seguir tus pedidos.
+                </p>
+                <form className="ck-form" onSubmit={handleRegisterSubmit} noValidate>
+                  <Campo label="Identificación" name="identificacion" inputMode="numeric"
+                    value={regForm.identificacion} onChange={handleChange(setRegForm)} error={errors.identificacion} />
+                  <Campo label="Nombre" name="nombre" autoComplete="given-name"
+                    value={regForm.nombre} onChange={handleChange(setRegForm)} error={errors.nombre} />
                   <div className="ck-row">
-                    <div className="ck-field">
-                      <label className="ck-label">Primer apellido</label>
-                      <input
-                        className={`ck-input ${errors.primerApellido ? "ck-input--error" : ""}`}
-                        name="primerApellido"
-                        value={regForm.primerApellido}
-                        onChange={handleChange(setRegForm)}
-                      />
-                      {errors.primerApellido && <span className="ck-field-error">{errors.primerApellido}</span>}
-                    </div>
-
-                    <div className="ck-field">
-                      <label className="ck-label">Segundo apellido</label>
-                      <input
-                        className={`ck-input ${errors.segundoApellido ? "ck-input--error" : ""}`}
-                        name="segundoApellido"
-                        value={regForm.segundoApellido}
-                        onChange={handleChange(setRegForm)}
-                      />
-                      {errors.segundoApellido && <span className="ck-field-error">{errors.segundoApellido}</span>}
-                    </div>
+                    <Campo label="Primer apellido" name="primerApellido" autoComplete="family-name"
+                      value={regForm.primerApellido} onChange={handleChange(setRegForm)} error={errors.primerApellido} />
+                    <Campo label="Segundo apellido" name="segundoApellido"
+                      value={regForm.segundoApellido} onChange={handleChange(setRegForm)} error={errors.segundoApellido} />
                   </div>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Correo</label>
-                    <input
-                      className={`ck-input ${errors.correo ? "ck-input--error" : ""}`}
-                      name="correo"
-                      value={regForm.correo}
-                      onChange={handleChange(setRegForm)}
-                    />
-                    {errors.correo && <span className="ck-field-error">{errors.correo}</span>}
-                  </div>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Teléfono</label>
-                    <input
-                      className={`ck-input ${errors.telefono ? "ck-input--error" : ""}`}
-                      name="telefono"
-                      value={regForm.telefono}
-                      onChange={handleChange(setRegForm)}
-                    />
-                    {errors.telefono && <span className="ck-field-error">{errors.telefono}</span>}
-                  </div>
-
+                  <Campo label="Correo" name="correo" type="email" autoComplete="email"
+                    value={regForm.correo} onChange={handleChange(setRegForm)} error={errors.correo} />
+                  <Campo label="Teléfono" name="telefono" inputMode="tel" autoComplete="tel"
+                    value={regForm.telefono} onChange={handleChange(setRegForm)} error={errors.telefono} />
                   <button className="ck-btn-submit" disabled={loading}>
-                    {loading ? "Registrando..." : "Crear cuenta"}
+                    {loading ? <><span className="spinner" />Creando cuenta…</> : "Crear cuenta"}
                   </button>
                 </form>
               </>
@@ -499,35 +419,15 @@ export default function Checkout() {
             {/* CAMBIAR CONTRASEÑA */}
             {mode === "change_password" && (
               <>
-                <h2 className="ck-section-title">Cambiar contraseña</h2>
-                <form className="ck-form" onSubmit={handleChangePasswordSubmit}>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Nueva contraseña</label>
-                    <input
-                      className={`ck-input ${errors.nueva_contrasena ? "ck-input--error" : ""}`}
-                      type="password"
-                      name="nueva_contrasena"
-                      value={pwForm.nueva_contrasena}
-                      onChange={handleChange(setPwForm)}
-                    />
-                    {errors.nueva_contrasena && <span className="ck-field-error">{errors.nueva_contrasena}</span>}
-                  </div>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Confirmar contraseña</label>
-                    <input
-                      className={`ck-input ${errors.confirmar_contrasena ? "ck-input--error" : ""}`}
-                      type="password"
-                      name="confirmar_contrasena"
-                      value={pwForm.confirmar_contrasena}
-                      onChange={handleChange(setPwForm)}
-                    />
-                    {errors.confirmar_contrasena && <span className="ck-field-error">{errors.confirmar_contrasena}</span>}
-                  </div>
-
+                <h2 className="ck-section-title">Crea tu contraseña</h2>
+                <p className="ck-help">Ingresaste con una contraseña temporal. Elige una nueva para continuar.</p>
+                <form className="ck-form" onSubmit={handleChangePasswordSubmit} noValidate>
+                  <Campo label="Nueva contraseña" name="nueva_contrasena" type="password" autoComplete="new-password"
+                    value={pwForm.nueva_contrasena} onChange={handleChange(setPwForm)} error={errors.nueva_contrasena} />
+                  <Campo label="Confirmar contraseña" name="confirmar_contrasena" type="password" autoComplete="new-password"
+                    value={pwForm.confirmar_contrasena} onChange={handleChange(setPwForm)} error={errors.confirmar_contrasena} />
                   <button className="ck-btn-submit" disabled={loading}>
-                    {loading ? "Guardando..." : "Guardar contraseña"}
+                    {loading ? <><span className="spinner" />Guardando…</> : "Guardar y continuar"}
                   </button>
                 </form>
               </>
@@ -536,91 +436,71 @@ export default function Checkout() {
             {/* ENVÍO */}
             {mode === "shipping" && (
               <>
+                {registroOk && (
+                  <div className="ck-info">
+                    ¡Cuenta creada! Revisa tu correo: te enviamos tu contraseña temporal.
+                  </div>
+                )}
                 <h2 className="ck-section-title">Datos de envío</h2>
-                <form className="ck-form" onSubmit={handleShippingSubmit}>
-
-                  <div className="ck-field">
-                    <label className="ck-label">Dirección</label>
-                    <input
-                      className={`ck-input ${errors.direccion ? "ck-input--error" : ""}`}
-                      name="direccion"
-                      value={shipForm.direccion}
-                      onChange={handleChange(setShipForm)}
-                    />
-                    {errors.direccion && <span className="ck-field-error">{errors.direccion}</span>}
-                  </div>
-
+                <form className="ck-form" onSubmit={handleShippingSubmit} noValidate>
+                  <Campo label="Dirección" name="direccion" autoComplete="street-address"
+                    placeholder="Calle, número, apartamento"
+                    value={shipForm.direccion} onChange={handleChange(setShipForm)} error={errors.direccion} />
                   <div className="ck-row">
-                    <div className="ck-field">
-                      <label className="ck-label">Ciudad</label>
-                      <input
-                        className={`ck-input ${errors.ciudad ? "ck-input--error" : ""}`}
-                        name="ciudad"
-                        value={shipForm.ciudad}
-                        onChange={handleChange(setShipForm)}
-                      />
-                      {errors.ciudad && <span className="ck-field-error">{errors.ciudad}</span>}
-                    </div>
-
-                    <div className="ck-field">
-                      <label className="ck-label">Departamento</label>
-                      <input
-                        className={`ck-input ${errors.estado ? "ck-input--error" : ""}`}
-                        name="estado"
-                        value={shipForm.estado}
-                        onChange={handleChange(setShipForm)}
-                      />
-                      {errors.estado && <span className="ck-field-error">{errors.estado}</span>}
-                    </div>
+                    <Campo label="Ciudad" name="ciudad" autoComplete="address-level2"
+                      value={shipForm.ciudad} onChange={handleChange(setShipForm)} error={errors.ciudad} />
+                    <Campo label="Departamento" name="estado" list="ck-departamentos" autoComplete="address-level1"
+                      value={shipForm.estado} onChange={handleChange(setShipForm)} error={errors.estado} />
+                    <datalist id="ck-departamentos">
+                      {DEPARTAMENTOS.map((d) => <option key={d} value={d} />)}
+                    </datalist>
                   </div>
-
-                  <div className="ck-field ck-field--half">
-                    <label className="ck-label">Código postal</label>
-                    <input
-                      className={`ck-input ${errors.codigo_postal ? "ck-input--error" : ""}`}
-                      name="codigo_postal"
-                      value={shipForm.codigo_postal}
-                      onChange={handleChange(setShipForm)}
-                    />
-                    {errors.codigo_postal && <span className="ck-field-error">{errors.codigo_postal}</span>}
+                  <div className="ck-field--half">
+                    <Campo label="Código postal" name="codigo_postal" inputMode="numeric" autoComplete="postal-code"
+                      value={shipForm.codigo_postal} onChange={handleChange(setShipForm)} error={errors.codigo_postal} />
                   </div>
-
                   <button className="ck-btn-submit" disabled={loading}>
-                    {loading ? "Procesando..." : "Confirmar pedido"}
+                    {loading ? <><span className="spinner" />Procesando…</> : `Confirmar pedido · ${formatCOP(totalPrice)}`}
                   </button>
+                  <p className="ck-secure"><FiLock /> Tus datos viajan cifrados</p>
                 </form>
               </>
             )}
           </div>
 
           {/* DERECHA — resumen */}
-          <div className="ck-right">
+          <aside className="ck-right">
             <h2 className="ck-section-title">Resumen</h2>
             <ul className="ck-items">
               {cart.map((item) => (
-                <li key={item.id} className="ck-item">
-                  {item.imagen && (
-                    <img src={item.imagen} alt={item.nombre} className="ck-item-img" />
-                  )}
+                <li key={item.key || item.id} className="ck-item">
+                  <span className="ck-item-thumb">
+                    {item.imagen && <img src={item.imagen} alt={item.nombre} className="ck-item-img" />}
+                    <span className="ck-item-qty">{item.cantidad}</span>
+                  </span>
                   <div className="ck-item-info">
                     <span className="ck-item-nombre">{item.nombre}</span>
-                    <span className="ck-item-cant">× {item.cantidad}</span>
+                    <span className="ck-item-cant">
+                      {item.color ? `${item.color} · ` : ""}× {item.cantidad}
+                    </span>
                   </div>
-                  <span className="ck-item-precio">
-                    {formatCOP(item.precio * item.cantidad)}
-                  </span>
+                  <span className="ck-item-precio">{formatCOP(item.precio * item.cantidad)}</span>
                 </li>
               ))}
             </ul>
             <div className="ck-divider" />
+            <div className="ck-total-row ck-sub-row">
+              <span className="ck-total-label">Envío</span>
+              <span className="ck-sub-val">A coordinar</span>
+            </div>
             <div className="ck-total-row">
               <span className="ck-total-label">Total</span>
               <span className="ck-total-val">{formatCOP(totalPrice)}</span>
             </div>
-          </div>
+          </aside>
 
         </div>
       </div>
     </div>
   );
-} 
+}

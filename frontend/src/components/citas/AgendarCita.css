@@ -1,153 +1,391 @@
-/* ── Existing styles ──────────────────────────────────────── */
+/* ── Contenedor ───────────────────────────────────────────── */
 .cita-container {
-    max-width: 520px;
-    margin: 60px auto;
-    padding: 35px;
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  max-width: 620px;
+  margin: 40px auto 60px;
+  padding: 40px 38px 36px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Filo de marca */
+.cita-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #8b3f1f, #E3AD57);
+}
+
+.cita-eyebrow {
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #AF5C35;
+  margin-bottom: 8px;
 }
 
 .cita-container h2 {
-    text-align: center;
-    margin-bottom: 25px;
-    font-size: 26px;
+  text-align: center;
+  margin: 0 0 8px;
+  font-size: 26px;
 }
 
+.cita-sub {
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 auto 28px;
+  max-width: 440px;
+}
+
+/* ── Formulario en 2 columnas ─────────────────────────────── */
 .cita-form {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 14px;
+}
+
+.cita-form .full {
+  grid-column: 1 / -1;
+}
+
+.cita-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: mm-fade-up 0.5s var(--ease-out, ease) both;
+}
+
+.cita-field:nth-child(2) { animation-delay: 0.04s; }
+.cita-field:nth-child(3) { animation-delay: 0.08s; }
+.cita-field:nth-child(4) { animation-delay: 0.12s; }
+.cita-field:nth-child(5) { animation-delay: 0.16s; }
+.cita-field:nth-child(n+6) { animation-delay: 0.2s; }
+
+.cita-field label {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #999;
 }
 
 .cita-form input,
 .cita-form textarea {
-    padding: 12px;
-    border-radius: 6px;
-    border: 1px solid #dcdcdc;
-    font-size: 14px;
-    transition: all 0.25s;
+  width: 100%;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #dcdcdc;
+  font-size: 14px;
+  background: #fff;
+  color: #1a1a1a;
+  transition: border-color 0.25s, box-shadow 0.25s;
 }
 
 .cita-form input:focus,
 .cita-form textarea:focus {
-    outline: none;
-    border-color: #000;
+  outline: none;
+  border-color: #1a1a1a;
+  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.06);
+}
+
+.cita-field.has-error input,
+.cita-field.has-error textarea {
+  border-color: #e05c5c;
+}
+
+.cita-error {
+  font-size: 11px;
+  color: #e05c5c;
+  animation: mm-fade 0.25s ease;
+}
+
+.cita-hint {
+  font-size: 11px;
+  color: #aaa;
+}
+
+.cita-count {
+  text-align: right;
 }
 
 .cita-form textarea {
-    height: 90px;
-    resize: none;
+  height: 100px;
+  resize: vertical;
+  min-height: 80px;
+}
+
+.cita-id-wrap {
+  position: relative;
+}
+
+.cita-id-state {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+  font-size: 14px;
+}
+
+.cita-id-state .spinner {
+  margin: 0;
+}
+
+.cita-id-state.ok {
+  color: #2e7d4f;
+  font-weight: 700;
+  animation: mm-fade 0.3s ease;
 }
 
 .cita-form button {
-    margin-top: 10px;
-    padding: 14px;
-    border: none;
-    background: black;
-    color: white;
-    font-size: 15px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.3s;
+  margin-top: 8px;
+  padding: 15px;
+  border: none;
+  background: black;
+  color: white;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s, transform 0.2s, box-shadow 0.3s;
 }
 
-.cita-form button:hover {
-    background: #333;
+.cita-form button:hover:not(:disabled) {
+  background: #AF5C35;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(175, 92, 53, 0.25);
+}
+
+.cita-form button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* ── Confirmación ─────────────────────────────────────────── */
+.cita-ok {
+  text-align: center;
+  animation: mm-fade-up 0.5s var(--ease-out, ease) both;
+}
+
+.cita-ok-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  margin: 8px auto 18px;
+  background: #1a1a1a;
+  color: #E3AD57;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 8px #f5f0eb;
+  animation: cita-pop 0.6s var(--ease-spring, ease) 0.15s both;
+}
+
+@keyframes cita-pop {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.cita-ok p {
+  color: #555;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0 0 10px;
+}
+
+.cita-ok strong {
+  color: #1a1a1a;
+}
+
+.cita-ok-sub {
+  font-size: 13px !important;
+  color: #999 !important;
+}
+
+.cita-ok-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.cita-btn,
+.cita-btn-ghost {
+  height: 46px;
+  padding: 0 28px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.cita-btn {
+  background: #1a1a1a;
+  color: #fff;
+  border: 1px solid #1a1a1a;
+}
+
+.cita-btn:hover {
+  background: #AF5C35;
+  border-color: #AF5C35;
+}
+
+.cita-btn-ghost {
+  background: transparent;
+  border: 1px solid #1a1a1a;
+  color: #1a1a1a;
+}
+
+.cita-btn-ghost:hover {
+  background: #1a1a1a;
+  color: #fff;
 }
 
 /* ── Toast notifications ──────────────────────────────────── */
 .toast-wrapper {
-    position: fixed;
-    bottom: 28px;
-    right: 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    z-index: 9999;
-    pointer-events: none;
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 9999;
+  pointer-events: none;
 }
 
-.toast {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 280px;
-    max-width: 380px;
-    padding: 14px 18px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    cursor: pointer;
-    pointer-events: all;
-    position: relative;
-    overflow: hidden;
-
-    /* entrada */
-    animation: toast-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.toast-wrapper .toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 280px;
+  max-width: 380px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  pointer-events: all;
+  position: relative;
+  overflow: hidden;
+  animation: toast-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .toast--success {
-    background: #1a1a1a;
+  background: #1a1a1a;
 }
 
 .toast--error {
-    background: #c0392b;
+  background: #c0392b;
 }
 
 .toast--info {
-    background: #2c3e50;
+  background: #2c3e50;
 }
 
 .toast-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
-    font-size: 13px;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 13px;
+  flex-shrink: 0;
 }
 
 .toast-msg {
-    flex: 1;
-    line-height: 1.4;
+  flex: 1;
+  line-height: 1.4;
 }
 
-/* barra de progreso en la parte inferior */
 .toast-bar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    width: 100%;
-    background: rgba(255, 255, 255, 0.4);
-    transform-origin: left;
-    animation: toast-bar 4s linear forwards;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.4);
+  transform-origin: left;
+  animation: toast-bar 4s linear forwards;
 }
 
 @keyframes toast-in {
-    from {
-        opacity: 0;
-        transform: translateX(60px) scale(0.92);
-    }
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.92);
+  }
 
-    to {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-    }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 @keyframes toast-bar {
-    from {
-        transform: scaleX(1);
-    }
+  from {
+    transform: scaleX(1);
+  }
 
-    to {
-        transform: scaleX(0);
-    }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .cita-container {
+    margin: 12px 12px 40px;
+    padding: 30px 20px 26px;
+    border-radius: 12px;
+  }
+
+  .cita-container h2 {
+    font-size: 22px;
+  }
+
+  .cita-form {
+    grid-template-columns: 1fr;
+  }
+
+  .toast-wrapper {
+    left: 12px;
+    right: 12px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .toast-wrapper .toast {
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Evita el zoom automático de iOS en los campos */
+  .cita-form input,
+  .cita-form textarea {
+    font-size: 16px;
+  }
 }

@@ -4,7 +4,14 @@
   inset: 0;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  background: #111;
+  transition: opacity 0.55s ease;
+}
+
+.intro--exit {
+  opacity: 0;
 }
 
 /* ================= IMÁGENES SLIDESHOW ================= */
@@ -14,18 +21,23 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.6s ease-in-out;
+  transform: scale(1.08);
+  transition: opacity 1.4s ease-in-out, transform 7s ease-out;
 }
 
+/* Ken Burns suave */
 .intro-bg.active {
   opacity: 1;
+  transform: scale(1);
 }
 
 /* ================= OVERLAY ================= */
 .intro-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.45) 100%),
+    rgba(0, 0, 0, 0.2);
   z-index: 1;
 }
 
@@ -33,7 +45,7 @@
 .intro-content {
   position: relative;
   z-index: 2;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -41,10 +53,31 @@
   color: white;
   text-align: center;
   padding: 0 20px;
+  gap: 22px;
+}
+
+.intro-eyebrow {
+  margin: 0;
+  font-size: clamp(10px, 1.6vw, 12px);
+  letter-spacing: clamp(4px, 1.2vw, 8px);
+  text-transform: uppercase;
+  opacity: 0;
+  animation: intro-up 1s var(--ease-out, ease) 0.3s forwards;
+}
+
+.intro-line {
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: #E3AD57;
+  transform: scaleX(0);
+  animation: intro-line 0.8s var(--ease-out, ease) 0.8s forwards;
 }
 
 /* ================= BOTÓN ================= */
 .intro-content button {
+  position: relative;
+  overflow: hidden;
   padding: clamp(10px, 2vw, 14px) clamp(28px, 6vw, 50px);
   background: transparent;
   border: 1px solid white;
@@ -53,12 +86,98 @@
   letter-spacing: clamp(2px, 1vw, 4px);
   text-transform: uppercase;
   cursor: pointer;
-  transition: 0.3s ease;
+  transition: color 0.4s ease, letter-spacing 0.4s ease;
+  opacity: 0;
+  animation: intro-up 1s var(--ease-out, ease) 1s forwards;
+  z-index: 0;
+}
+
+/* Relleno que sube al pasar el cursor */
+.intro-content button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  transform: translateY(101%);
+  transition: transform 0.45s var(--ease-out, ease);
+  z-index: -1;
 }
 
 .intro-content button:hover {
-  background: white;
   color: black;
+  letter-spacing: clamp(3px, 1.2vw, 6px);
+}
+
+.intro-content button:hover::before {
+  transform: translateY(0);
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-line {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ================= INDICADORES ================= */
+.intro-dots {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  opacity: 0;
+  animation: mm-fade 1s ease 1.4s forwards;
+}
+
+.intro-dot {
+  width: 38px;
+  height: 18px;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  position: relative;
+}
+
+.intro-dot::before,
+.intro-dot span {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  height: 2px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.intro-dot span {
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.intro-dot.active span {
+  animation: intro-progress linear forwards;
+}
+
+@keyframes intro-progress {
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* ================= MOBILE ================= */

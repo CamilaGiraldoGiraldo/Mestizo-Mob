@@ -1,11 +1,15 @@
-# apps/envio/views.py
+import logging
 
-from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
-from django.core.mail import send_mail
 from django.conf import settings
+from rest_framework import generics, serializers
+from rest_framework.permissions import IsAuthenticated
+
+from core.emails import enviar_correo, formato_cop
+
 from .models import Envio
 from .serializers import EnvioSerializer
+
+logger = logging.getLogger(__name__)
 
 
 class EnvioCreateView(generics.CreateAPIView):
@@ -13,82 +17,60 @@ class EnvioCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
+        pedido = serializer.validated_data["pedido"]
+        user = self.request.user
+        if pedido.usuario_id != user.pk and not user.is_staff:
+            raise serializers.ValidationError({"pedido": "Este pedido no te pertenece."})
+
         envio = serializer.save()
-        pedido = envio.pedido
         usuario = pedido.usuario
-        items = pedido.items.select_related("producto").all()
+        items = list(pedido.items.select_related("producto").all())
 
-        detalle = "\n".join(
-            f"  • {item.producto.nombre} x{item.cantidad}"
+        lineas = [
+            (item.producto.nombre, item.cantidad,
+             formato_cop(item.producto.precio * item.cantidad))
             for item in items
+        ]
+        filas_envio = [
+            ("Dirección", envio.direccion),
+            ("Ciudad", envio.ciudad),
+            ("Departamento", envio.estado),
+            ("Código postal", envio.codigo_postal),
+        ]
+        total = formato_cop(pedido.total)
+        nombre_completo = f"{usuario.nombre} {usuario.primerApellido} {usuario.segundoApellido}".strip()
+
+        # ── Correo al cliente ──
+        enviar_correo(
+            f"¡Pedido #{pedido.id} recibido! — Mestizo Mobiliario",
+            [usuario.correo],
+            en_segundo_plano=True,
+            titulo=f"Gracias por tu compra",
+            saludo=f"Hola {usuario.nombre},",
+            parrafos=[
+                f"Hemos recibido tu pedido #{pedido.id} correctamente. "
+                "Pronto uno de nuestros asesores se comunicará contigo para coordinar la entrega.",
+            ],
+            items=lineas,
+            total=total,
+            subtitulo_filas="Datos de envío",
+            filas=filas_envio,
         )
 
-        correo_cliente = getattr(usuario, "correo", None) or getattr(usuario, "email", None)
-
-        direccion_completa = (
-            f"  Dirección:     {envio.direccion}\n"
-            f"  Ciudad:        {envio.ciudad}\n"
-            f"  Departamento:  {envio.estado}\n"
-            f"  Código postal: {envio.codigo_postal}"
+        # ── Correo al admin ──
+        enviar_correo(
+            f"Nuevo pedido #{pedido.id} — {usuario.nombre} {usuario.primerApellido}",
+            [settings.ADMIN_NOTIFY_EMAIL],
+            en_segundo_plano=True,
+            reply_to=[usuario.correo],
+            titulo=f"Nuevo pedido #{pedido.id}",
+            parrafos=[f"{nombre_completo} realizó un pedido desde la tienda en línea."],
+            items=lineas,
+            total=total,
+            subtitulo_filas="Cliente y envío",
+            filas=[
+                ("Cliente", nombre_completo),
+                ("Correo", usuario.correo),
+                ("Teléfono", usuario.telefono),
+            ] + filas_envio,
         )
-
-        # ── Correo al cliente ──────────────────────────────
-        try:
-            send_mail(
-                "¡Pedido confirmado! – Mestizo Mobiliario",
-                f"""
-Hola {usuario.nombre},
-
-¡Gracias por tu compra en Mestizo Mobiliario!
-
-Hemos recibido tu pedido #{pedido.id} correctamente.
-
-Detalle de tu pedido:
-{detalle}
-
-Total: ${pedido.total:,.0f} COP
-
-Datos de envío:
-{direccion_completa}
-
-Pronto uno de nuestros asesores se comunicará contigo para coordinar la entrega.
-
-Si tienes alguna inquietud, puedes escribirnos directamente.
-
-Con gusto,
-El equipo de Mestizo Mobiliario
-— Estudio de Mobiliario Artesanal —
-                """,
-                settings.DEFAULT_FROM_EMAIL,
-                [correo_cliente],
-                fail_silently=True,
-            )
-        except Exception:
-            pass
-
-        # ── Correo al admin ────────────────────────────────
-        try:
-            send_mail(
-                f"Nuevo pedido #{pedido.id} — {usuario.nombre} {getattr(usuario, 'primerApellido', '')}",
-                f"""
-Nuevo pedido registrado en Mestizo Mobiliario.
-
-Cliente:  {usuario.nombre} {getattr(usuario, 'primerApellido', '')} {getattr(usuario, 'segundoApellido', '')}
-Correo:   {correo_cliente}
-
-Pedido #: {pedido.id}
-
-Detalle:
-{detalle}
-
-Total: ${pedido.total:,.0f} COP
-
-Datos de envío:
-{direccion_completa}
-                """,
-                settings.DEFAULT_FROM_EMAIL,
-                ['giraldocamila2004@gmail.com'],
-                fail_silently=True,
-            )
-        except Exception:
-            pass

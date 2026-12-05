@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import "./PanelAdmin.css";
-
-const BASE = "http://192.168.1.9/api";
+import { API as BASE, AUTH, CLOUDINARY_CLOUD } from "../../config";
 
 /* ─── Auth ───────────────────────────────────────────────── */
 const getAuthHeader = () => {
@@ -25,11 +26,15 @@ const apiFetch = (url, opts = {}) => {
   const headers = { ...(opts.headers || {}), ...(auth ? { Authorization: auth } : {}) };
   if (!(opts.body instanceof FormData) && !headers["Content-Type"] && opts.method && opts.method !== "GET")
     headers["Content-Type"] = "application/json";
-  return fetch(url, { ...opts, headers });
+  return fetch(url, { ...opts, headers }).then((res) => {
+    // Token vencido o inválido → cerrar sesión del panel
+    if (res.status === 401) window.dispatchEvent(new Event("mm:unauthorized"));
+    return res;
+  });
 };
 const tryLogin = async (correo, contrasena) => {
   try {
-    const res = await fetch("http://192.168.1.9/usuario/auth/login/", {
+    const res = await fetch(`${AUTH}/login/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ correo, contrasena }),
@@ -50,12 +55,12 @@ const tryLogin = async (correo, contrasena) => {
 const buildCloudinaryUrl = (raw) => {
   if (!raw) return null;
   if (raw.startsWith("http")) return raw;
-  return `https://res.cloudinary.com/de8ra2czm/${raw}`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/${raw}`;
 };
 const buildCloudinaryRawUrl = (raw) => {
   if (!raw) return null;
   if (raw.startsWith("http")) return raw;
-  return `https://res.cloudinary.com/de8ra2czm/${raw}`;
+  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/${raw}`;
 };
 
 /* ─── Thumbnail ──────────────────────────────────────────── */
@@ -353,7 +358,7 @@ const PedidoSection = ({ section, toast }) => {
     setUpdatingEstado(id);
     try {
       const res = await apiFetch(
-        `${section.endpoint}${id}/estado/`,
+        `${section.estadoEndpoint || `${BASE}/pedidos/`}${id}/estado/`,
         { method: "PATCH", body: JSON.stringify({ estado: nuevoEstado }) }
       );
       if (!res.ok) throw new Error();
@@ -882,6 +887,9 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
       if (form.categoria) fd.append("categoria", form.categoria);
       if (form.modelo_glb instanceof File) fd.append("modelo_glb", form.modelo_glb);
       if (form.modelo_usdz instanceof File) fd.append("modelo_usdz", form.modelo_usdz);
+      // Si se quitó un modelo existente y no se subió otro, avisar al backend
+      if (isEdit && item.modelo_glb && !glbExistente && !(form.modelo_glb instanceof File)) fd.append("modelo_glb_eliminar", "1");
+      if (isEdit && item.modelo_usdz && !usdzExistente && !(form.modelo_usdz instanceof File)) fd.append("modelo_usdz_eliminar", "1");
       if (form.alto !== "") fd.append("alto", form.alto);
       if (form.ancho !== "") fd.append("ancho", form.ancho);
       if (form.profundidad !== "") fd.append("profundidad", form.profundidad);
@@ -1680,6 +1688,7 @@ const PanelAdmin = ({ onLogout }) => {
       <div className="pa-layout">
         <aside className={`pa-sidebar ${sidebarOpen ? "is-open" : ""}`}>
           <div className="pa-logo">Admin</div>
+          <a href="/landing" className="pa-store-link">← Ir a la tienda</a>
           <nav className="pa-nav">
             {SECTIONS.map((s) => (
               <button key={s.key} className={`pa-nav-item ${active === s.key ? "pa-nav-item--active" : ""}`} onClick={() => handleNavClick(s.key)}>
@@ -1716,13 +1725,34 @@ const PanelAdmin = ({ onLogout }) => {
    ═══════════════════════════════════════════════════════════ */
 const App = () => {
   const [authed, setAuthed] = useState(isAdmin);
+  const { logout, setSession } = useAuth();
+  const navigate = useNavigate();
+
   useEffect(() => {
     const handleStorage = () => setAuthed(isAdmin());
+    const handleUnauthorized = () => {
+      clearAuthHeader();
+      logout();
+      setAuthed(false);
+    };
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
-  const handleLogin = () => setAuthed(true);
-  const handleLogout = () => { clearAuthHeader(); setAuthed(false); };
+    window.addEventListener("mm:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("mm:unauthorized", handleUnauthorized);
+    };
+  }, [logout]);
+
+  const handleLogin = (user) => {
+    setSession({ token: localStorage.getItem("auth_token"), user });
+    setAuthed(true);
+  };
+  // Cierra la sesión en todo el sitio, no solo en el panel
+  const handleLogout = () => {
+    clearAuthHeader();
+    logout();
+    navigate("/landing");
+  };
   if (!authed) return <LoginScreen onLogin={handleLogin} />;
   return <PanelAdmin onLogout={handleLogout} />;
 };

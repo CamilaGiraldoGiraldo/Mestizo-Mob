@@ -3,21 +3,91 @@
 /* Contenedor centrado SOLO para páginas internas */
 .main-content {
   width: 100%;
-  max-width: 1200px;   /* limita solo productos, detalle, etc */
-  margin: 0 auto;      /* centra */
-  padding: 30px 20px;  /* quitamos padding lateral grande */
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px;
   box-sizing: border-box;
+  min-height: calc(100vh - var(--header-h));
 }
 
-/* ================= TOAST ================= */
+@media (max-width: 600px) {
+  .main-content {
+    padding: 12px 0;
+  }
+}
 
-.toast {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  background: black;
-  color: white;
-  padding: 10px 20px;
-  border-radius: 20px;
-  z-index: 2000;
+/* ================= 404 ================= */
+
+.not-found {
+  min-height: calc(100vh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 24px;
+  gap: 14px;
+}
+
+.not-found-code {
+  font-size: clamp(72px, 14vw, 140px);
+  font-weight: 700;
+  letter-spacing: 8px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--brand-terra-d);
+}
+
+.not-found h1 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 26px);
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+
+.not-found p {
+  margin: 0;
+  max-width: 420px;
+  color: #888;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.not-found-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.nf-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 28px;
+  border-radius: 4px;
+  background: var(--brand-black);
+  color: #fff;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  border: 1px solid var(--brand-black);
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+
+.nf-btn:hover {
+  background: var(--brand-terra);
+  border-color: var(--brand-terra);
+  transform: translateY(-1px);
+}
+
+.nf-btn--ghost {
+  background: transparent;
+  color: var(--brand-black);
+}
+
+.nf-btn--ghost:hover {
+  color: #fff;
 }

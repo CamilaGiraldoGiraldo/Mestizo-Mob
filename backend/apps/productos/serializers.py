@@ -97,3 +97,36 @@ class ProductoSerializer(serializers.ModelSerializer):
             'material',
             'imagenes_dimensiones',
         ]
+
+    # Los modelos 3D llegan como archivos en el multipart del panel admin.
+    # Se suben a Cloudinary como "raw" y se guarda el public_id.
+    def _guardar_modelos(self, instance):
+        request = self.context.get('request')
+        if not request:
+            return instance
+        cambios = False
+        for campo in ('modelo_glb', 'modelo_usdz'):
+            archivo = request.FILES.get(campo)
+            if archivo:
+                from cloudinary.uploader import upload
+                resultado = upload(
+                    archivo,
+                    resource_type='raw',
+                    folder='modelos_3d',
+                    use_filename=True,
+                    unique_filename=True,
+                )
+                setattr(instance, campo, resultado['public_id'])
+                cambios = True
+            elif request.data.get(f'{campo}_eliminar') in ('1', 'true', 'True'):
+                setattr(instance, campo, None)
+                cambios = True
+        if cambios:
+            instance.save()
+        return instance
+
+    def create(self, validated_data):
+        return self._guardar_modelos(super().create(validated_data))
+
+    def update(self, instance, validated_data):
+        return self._guardar_modelos(super().update(instance, validated_data))

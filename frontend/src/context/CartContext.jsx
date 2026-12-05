@@ -1,74 +1,88 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 const CartContext = createContext();
+const STORAGE_KEY = "mestizo_cart";
+
+// La clave de un ítem incluye el color: la misma silla en dos colores son dos líneas
+const itemKey = (item) => `${item.id}::${item.color || ""}`;
+
+const leerCarrito = () => {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return Array.isArray(data) ? data.map((i) => ({ ...i, key: i.key || itemKey(i) })) : [];
+  } catch {
+    return [];
+  }
+};
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState([]);
+  // El carrito sobrevive a recargas y al regreso desde la pasarela de pago
+  const [cart, setCart] = useState(leerCarrito);
   const [isOpen, setIsOpen] = useState(false);
-  const [toast, setToast] = useState({
-    visible: false,
-    productName: "",
-  });
+  const [toast, setToast] = useState({ visible: false, productName: "", imagen: null, id: 0 });
+  const toastTimer = useRef(null);
 
-  // 🔹 Abrir y cerrar manualmente
-  const openCart = () => setIsOpen(true);
-  const closeCart = () => setIsOpen(false);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+  }, [cart]);
 
-  // 🔹 Agregar producto SIN abrir carrito automáticamente
-  const addToCart = (product) => {
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const openCart = useCallback(() => setIsOpen(true), []);
+  const closeCart = useCallback(() => setIsOpen(false), []);
+
+  const addToCart = useCallback((product) => {
+    const nuevo = { ...product, cantidad: Math.max(1, product.cantidad || 1) };
+    nuevo.key = itemKey(nuevo);
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-
-      if (existing) {
+      const existe = prev.find((item) => item.key === nuevo.key);
+      if (existe) {
         return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, cantidad: item.cantidad + product.cantidad }
-            : item
+          item.key === nuevo.key ? { ...item, cantidad: item.cantidad + nuevo.cantidad } : item
         );
       }
-
-      return [...prev, product];
+      return [...prev, nuevo];
     });
 
-    // 🔔 Notificación elegante
-    setToast({
-      visible: true,
-      productName: product.nombre,
-    });
-
-    setTimeout(() => {
-      setToast({ visible: false, productName: "" });
-    }, 2500);
-  };
-
-  const removeFromCart = (id) => {
-    setCart(cart.filter((item) => item.id !== id));
-  };
-
-  const increaseQuantity = (id) => {
-    setCart(
-      cart.map((item) =>
-        item.id === id
-          ? { ...item, cantidad: item.cantidad + 1 }
-          : item
-      )
+    clearTimeout(toastTimer.current);
+    setToast({ visible: true, productName: product.nombre, imagen: product.imagen || null, id: Date.now() });
+    toastTimer.current = setTimeout(
+      () => setToast((t) => ({ ...t, visible: false })),
+      2800
     );
-  };
+  }, []);
 
-  const decreaseQuantity = (id) => {
-    setCart(
-      cart.map((item) =>
-        item.id === id && item.cantidad > 1
-          ? { ...item, cantidad: item.cantidad - 1 }
-          : item
-      )
-    );
-  };
-
-  const totalPrice = cart.reduce(
-    (total, item) => total + item.precio * item.cantidad,
-    0
+  const removeFromCart = useCallback(
+    (key) => setCart((prev) => prev.filter((item) => item.key !== key && item.id !== key)),
+    []
   );
+
+  const increaseQuantity = useCallback(
+    (key) =>
+      setCart((prev) =>
+        prev.map((item) => (item.key === key ? { ...item, cantidad: item.cantidad + 1 } : item))
+      ),
+    []
+  );
+
+  const decreaseQuantity = useCallback(
+    (key) =>
+      setCart((prev) =>
+        prev.map((item) =>
+          item.key === key && item.cantidad > 1 ? { ...item, cantidad: item.cantidad - 1 } : item
+        )
+      ),
+    []
+  );
+
+  const clearCart = useCallback(() => setCart([]), []);
+
+  const totalPrice = useMemo(
+    () => cart.reduce((total, item) => total + Number(item.precio) * item.cantidad, 0),
+    [cart]
+  );
+  const totalItems = useMemo(() => cart.reduce((acc, item) => acc + item.cantidad, 0), [cart]);
 
   return (
     <CartContext.Provider
@@ -78,7 +92,9 @@ export function CartProvider({ children }) {
         removeFromCart,
         increaseQuantity,
         decreaseQuantity,
+        clearCart,
         totalPrice,
+        totalItems,
         isOpen,
         openCart,
         closeCart,

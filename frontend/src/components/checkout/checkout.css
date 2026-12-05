@@ -1,0 +1,581 @@
+/* ═══════════════════════════════
+   CHECKOUT
+   Consistente con el sistema dp-*
+═══════════════════════════════ */
+
+.ck-wrapper {
+  background: #fff;
+  min-height: 100vh;
+  padding: 0 0 100px;
+}
+
+.ck-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 48px 0;
+}
+
+/* ══ PASOS ══════════════════════ */
+
+.ck-progress {
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  max-width: 460px;
+}
+
+.ck-progress li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  color: #bbb;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.ck-progress li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e5e5e5;
+  margin: 0 12px;
+  transition: background 0.4s ease;
+}
+
+.ck-progress li.done::after {
+  background: #1a1a1a;
+}
+
+.ck-progress-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0;
+  flex-shrink: 0;
+  transition: all 0.3s ease;
+}
+
+.ck-progress li.active {
+  color: #1a1a1a;
+}
+
+.ck-progress li.active .ck-progress-num {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #E3AD57;
+  box-shadow: 0 0 0 4px #f5f0eb;
+}
+
+.ck-progress li.done {
+  color: #1a1a1a;
+}
+
+.ck-progress li.done .ck-progress-num {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+
+/* Grid principal */
+.ck-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 64px;
+  align-items: start;
+}
+
+.ck-left {
+  animation: mm-fade-up 0.45s var(--ease-out, ease) both;
+}
+
+/* Título de sección */
+.ck-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 24px;
+  letter-spacing: -0.3px;
+}
+
+.ck-help {
+  font-size: 13px;
+  color: #888;
+  line-height: 1.6;
+  margin: -12px 0 22px;
+}
+
+/* ══ PESTAÑAS LOGIN / REGISTRO ══ */
+
+.ck-auth-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f5f4f2;
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 32px;
+}
+
+.ck-tab {
+  position: relative;
+  z-index: 1;
+  height: 42px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #999;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.3s ease;
+}
+
+.ck-tab--active {
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.ck-tab-ink {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  height: calc(100% - 8px);
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  transition: transform 0.4s var(--ease-out, ease);
+}
+
+.ck-tab-ink.right {
+  transform: translateX(100%);
+}
+
+/* ══ FORMULARIO ══════════════════ */
+
+.ck-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ck-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ck-field--half {
+  max-width: 240px;
+}
+
+.ck-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ck-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+.ck-input {
+  height: 46px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #1a1a1a;
+  background: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  width: 100%;
+}
+
+.ck-input::placeholder {
+  color: #ccc;
+}
+
+.ck-input:focus {
+  border-color: #1a1a1a;
+  box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.06);
+}
+
+.ck-input--error {
+  border-color: #e05c5c;
+}
+
+.ck-field-error {
+  font-size: 11px;
+  color: #e05c5c;
+  letter-spacing: 0.5px;
+  animation: mm-fade 0.25s ease;
+}
+
+.ck-error-global {
+  background: #fff5f5;
+  border: 1px solid #f5c0c0;
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #c0392b;
+  margin: 0 0 20px;
+  line-height: 1.5;
+  animation: mm-fade-up 0.3s ease both;
+}
+
+.ck-info {
+  background: #f0faf4;
+  border: 1px solid #a8dbb8;
+  color: #1a6e34;
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+/* Botón confirmar */
+.ck-btn-submit {
+  margin-top: 8px;
+  height: 52px;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.25s, transform 0.2s, box-shadow 0.25s;
+  width: 100%;
+}
+
+.ck-btn-submit:hover:not(:disabled) {
+  background: #AF5C35;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(175, 92, 53, 0.22);
+}
+
+.ck-btn-submit:disabled {
+  background: #888;
+  cursor: wait;
+  transform: none;
+}
+
+.ck-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #aaa;
+  margin: 0;
+}
+
+/* ══ RESUMEN ═════════════════════ */
+
+.ck-right {
+  position: sticky;
+  top: calc(var(--header-h, 100px) + 24px);
+  background: #f5f4f2;
+  border-radius: 10px;
+  padding: 28px 24px;
+  animation: mm-fade-up 0.5s var(--ease-out, ease) 0.1s both;
+}
+
+.ck-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ck-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ck-item-thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  background: #eae9e7;
+}
+
+.ck-item-img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.ck-item-qty {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ck-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ck-item-nombre {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.3;
+}
+
+.ck-item-cant {
+  font-size: 11px;
+  color: #aaa;
+  letter-spacing: 1px;
+}
+
+.ck-item-precio {
+  font-size: 13px;
+  color: #1a1a1a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ck-divider {
+  border: none;
+  border-top: 1px solid #e0e0e0;
+  margin: 20px 0;
+}
+
+.ck-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ck-sub-row {
+  margin-bottom: 12px;
+}
+
+.ck-sub-val {
+  font-size: 12px;
+  color: #888;
+}
+
+.ck-total-label {
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+.ck-total-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+/* ══ ÉXITO / PAGO ═══════════════ */
+
+.ck-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  gap: 16px;
+  padding: 48px 20px;
+  animation: mm-fade-up 0.5s var(--ease-out, ease) both;
+}
+
+.ck-success-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: #E3AD57;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 8px #f5f0eb;
+  animation: ck-pop 0.6s var(--ease-spring, ease) 0.15s both;
+}
+
+@keyframes ck-pop {
+  from {
+    transform: scale(0);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.ck-success-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.ck-success-sub {
+  font-size: 14px;
+  color: #999;
+  margin: 0;
+  max-width: 360px;
+  line-height: 1.7;
+}
+
+.ck-success-resumen {
+  width: 100%;
+  max-width: 380px;
+  background: #f5f4f2;
+  border-radius: 10px;
+  padding: 18px 20px;
+  text-align: left;
+}
+
+.ck-success-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  padding: 6px 0;
+}
+
+.ck-success-item em {
+  font-style: normal;
+  color: #999;
+}
+
+.ck-success-total {
+  border-top: 1px solid #e0e0e0;
+  margin-top: 8px;
+  padding-top: 12px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.ck-wompi {
+  min-height: 10px;
+}
+
+.ck-btn-back {
+  margin-top: 8px;
+  height: 46px;
+  padding: 0 32px;
+  background: transparent;
+  border: 1px solid #1a1a1a;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  color: #1a1a1a;
+  transition: all 0.25s;
+}
+
+.ck-btn-back:hover {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+/* ══ RESPONSIVE ══════════════════ */
+
+@media (max-width: 900px) {
+  .ck-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  /* En móvil el resumen va primero, compacto */
+  .ck-right {
+    position: static;
+    order: -1;
+  }
+
+  .ck-items {
+    max-height: 220px;
+  }
+
+  .ck-inner {
+    padding: 24px 32px 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .ck-inner {
+    padding: 16px 16px 0;
+  }
+
+  .ck-progress {
+    margin-bottom: 28px;
+  }
+
+  .ck-progress-label {
+    display: none;
+  }
+
+  .ck-progress li.active .ck-progress-label {
+    display: inline;
+  }
+
+  .ck-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ck-field--half {
+    max-width: 100%;
+  }
+
+  .ck-right {
+    padding: 20px 16px;
+  }
+
+  /* Evita el zoom automático de iOS */
+  .ck-input {
+    font-size: 16px;
+  }
+
+  .ck-success-title {
+    font-size: 22px;
+  }
+}

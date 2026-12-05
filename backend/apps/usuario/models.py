@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 from datetime import timedelta
 
@@ -95,7 +95,7 @@ class CodigoRecuperacion(models.Model):
     @classmethod
     def generar(cls, usuario):
         cls.objects.filter(usuario=usuario, usado=False).update(usado=True)
-        codigo = ''.join(random.choices(string.digits, k=6))
+        codigo = ''.join(secrets.choice(string.digits) for _ in range(6))
         return cls.objects.create(usuario=usuario, codigo=codigo)
 
     def __str__(self):

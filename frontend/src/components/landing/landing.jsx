@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import img1 from "../../assets/img4.png";
 import img2 from "../../assets/img2.jpg";
@@ -15,8 +16,32 @@ export default function Landing() {
   const navigate = useNavigate();
 
   const goToCategory = (categoria) => {
-    navigate(`/productos?categoria=${categoria}`);
+    navigate(`/productos?categoria=${encodeURIComponent(categoria)}`);
   };
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+
+    document.querySelectorAll(".category-card").forEach((el, i) => {
+      el.style.transitionDelay = `${i * 80}ms`;
+      observer.observe(el);
+    });
+
+    document.querySelectorAll(".cta-container, .footer-container").forEach((el) =>
+      observer.observe(el)
+    );
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="landing">
@@ -49,13 +74,21 @@ export default function Landing() {
             { label: "Poltronas", img: img2, cat: "poltronas" },
             { label: "Sillas de barra", img: img3, cat: "sillas-barra" },
             { label: "Mesas de noche", img: img4, cat: "mesas-noche" },
-            { label: "Mesas de centro", img: img5, cat: "Mesas" },
+            { label: "Mesas de centro", img: img5, cat: "mesas-centro" },
             { label: "Mesas de comedor", img: img6, cat: "comedores" },
           ].map(({ label, img, cat }) => (
-            <div className="category-card" key={cat} onClick={() => goToCategory(cat)}>
+            <div
+              className="category-card"
+              key={cat}
+              role="link"
+              tabIndex={0}
+              onClick={() => goToCategory(cat)}
+              onKeyDown={(e) => e.key === "Enter" && goToCategory(cat)}
+            >
               <p className="category-label">{label}</p>
               <div className="category-img-wrap">
-                <img src={img} alt={label} />
+                <img src={img} alt={label} loading="lazy" decoding="async" />
+                <span className="category-cta">Ver colección <span aria-hidden="true">→</span></span>
               </div>
             </div>
           ))}
@@ -114,10 +147,11 @@ export default function Landing() {
 
           <div className="footer-right">
             <p className="footer-title">Contacto</p>
-            <p className="footer-phone">301 417 2170</p>
+            <a className="footer-phone" href="tel:+573014172170">301 417 2170</a>
           </div>
 
         </div>
+        <p className="footer-copy">© {new Date().getFullYear()} Mestizo Mobiliario · Diseño inspirado en el territorio</p>
       </footer>
 
     </div>
