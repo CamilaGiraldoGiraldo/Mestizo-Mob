@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./PanelAdmin.css";
@@ -68,11 +68,11 @@ const Thumb = ({ src, size = 48, radius = 6 }) => {
   const [err, setErr] = useState(false);
   const url = buildCloudinaryUrl(src);
   if (!url || err) return (
-    <div style={{ width: size, height: size, borderRadius: radius, background: "#1a1e25", border: "1px dashed rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+    <div style={{ width: size, height: size, borderRadius: radius, background: "var(--bg-surface)", border: "1px dashed var(--border-hover)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
       <span style={{ fontSize: size * 0.35, opacity: 0.3 }}>🖼</span>
     </div>
   );
-  return <img src={url} onError={() => setErr(true)} style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", border: "1px solid rgba(255,255,255,0.08)", flexShrink: 0, display: "block" }} alt="" />;
+  return <img src={url} onError={() => setErr(true)} style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", border: "1px solid var(--border)", flexShrink: 0, display: "block" }} alt="" />;
 };
 
 /* ─── Modelo3DStatus ─────────────────────────────────────── */
@@ -84,17 +84,17 @@ const Modelo3DStatus = ({ url, label, onClear }) => {
     <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(76,175,125,0.08)", border: "1px solid rgba(76,175,125,0.25)", borderRadius: 6, padding: "8px 12px", marginBottom: 8 }}>
       <span style={{ fontSize: 20 }}>📦</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4caf7d", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 2 }}>
+        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4f7a43", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 2 }}>
           {label} guardado
         </div>
         <a href={fullUrl} target="_blank" rel="noreferrer"
-          style={{ color: "#5b9cf6", fontSize: 11, fontFamily: "'DM Mono', monospace", textDecoration: "none", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+          style={{ color: "#3f6b94", fontSize: 11, fontFamily: "'DM Mono', monospace", textDecoration: "none", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
           title={fullUrl}>
           {filename} ↗
         </a>
       </div>
       <button type="button" onClick={onClear} title="Quitar modelo"
-        style={{ background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#e05454", borderRadius: 4, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", whiteSpace: "nowrap", flexShrink: 0 }}>
+        style={{ background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#b5452b", borderRadius: 4, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", whiteSpace: "nowrap", flexShrink: 0 }}>
         ✕ quitar
       </button>
     </div>
@@ -103,9 +103,10 @@ const Modelo3DStatus = ({ url, label, onClear }) => {
 
 /* ─── Badge estado citas ─────────────────────────────────── */
 const ESTADO_COLORS = {
-  pendiente: { bg: "rgba(232,197,71,0.15)", border: "rgba(232,197,71,0.4)", color: "#e8c547" },
-  confirmada: { bg: "rgba(76,175,125,0.15)", border: "rgba(76,175,125,0.4)", color: "#4caf7d" },
-  cancelada: { bg: "rgba(224,84,84,0.15)", border: "rgba(224,84,84,0.4)", color: "#e05454" },
+  pendiente: { bg: "rgba(232,197,71,0.15)", border: "rgba(232,197,71,0.4)", color: "#9a6a1c" },
+  confirmada: { bg: "rgba(76,175,125,0.15)", border: "rgba(76,175,125,0.4)", color: "#4f7a43" },
+  completada: { bg: "rgba(91,156,246,0.15)", border: "rgba(91,156,246,0.4)", color: "#3f6b94" },
+  cancelada: { bg: "rgba(224,84,84,0.15)", border: "rgba(224,84,84,0.4)", color: "#b5452b" },
 };
 const EstadoBadge = ({ estado }) => {
   const s = ESTADO_COLORS[estado] || ESTADO_COLORS.pendiente;
@@ -119,12 +120,12 @@ const EstadoBadge = ({ estado }) => {
 
 /* ─── Badge estado pedidos ───────────────────────────────── */
 const ESTADO_PEDIDO_META = {
-  pendiente: { bg: "rgba(232,197,71,0.15)", border: "rgba(232,197,71,0.4)", color: "#e8c547", icon: "🕐" },
-  confirmado: { bg: "rgba(91,156,246,0.15)", border: "rgba(91,156,246,0.4)", color: "#5b9cf6", icon: "✓" },
-  en_preparacion: { bg: "rgba(168,130,255,0.15)", border: "rgba(168,130,255,0.4)", color: "#a882ff", icon: "⚙" },
-  enviado: { bg: "rgba(255,170,68,0.15)", border: "rgba(255,170,68,0.4)", color: "#ffaa44", icon: "🚚" },
-  entregado: { bg: "rgba(76,175,125,0.15)", border: "rgba(76,175,125,0.4)", color: "#4caf7d", icon: "✅" },
-  cancelado: { bg: "rgba(224,84,84,0.15)", border: "rgba(224,84,84,0.4)", color: "#e05454", icon: "✕" },
+  pendiente: { bg: "rgba(232,197,71,0.15)", border: "rgba(232,197,71,0.4)", color: "#9a6a1c", icon: "🕐" },
+  confirmado: { bg: "rgba(91,156,246,0.15)", border: "rgba(91,156,246,0.4)", color: "#3f6b94", icon: "✓" },
+  en_preparacion: { bg: "rgba(168,130,255,0.15)", border: "rgba(168,130,255,0.4)", color: "#7457b8", icon: "⚙" },
+  enviado: { bg: "rgba(255,170,68,0.15)", border: "rgba(255,170,68,0.4)", color: "#b8701c", icon: "🚚" },
+  entregado: { bg: "rgba(76,175,125,0.15)", border: "rgba(76,175,125,0.4)", color: "#4f7a43", icon: "✅" },
+  cancelado: { bg: "rgba(224,84,84,0.15)", border: "rgba(224,84,84,0.4)", color: "#b5452b", icon: "✕" },
 };
 const ESTADOS_PEDIDO = [
   { value: "pendiente", label: "Pendiente" },
@@ -148,24 +149,24 @@ const EstadoPedidoBadge = ({ estado }) => {
 /* ─── Toast ──────────────────────────────────────────────── */
 const useToast = () => {
   const [toasts, setToasts] = useState([]);
-  const remove = (id) => setToasts((p) => p.filter((t) => t.id !== id));
-  const add = (message, type = "info", duration = 4000) => {
-    const id = Date.now();
+  const remove = useCallback((id) => setToasts((p) => p.filter((t) => t.id !== id)), []);
+  const add = useCallback((message, type = "info", duration = 4500) => {
+    const id = `${Date.now()}-${Math.random()}`;
     setToasts((p) => [...p, { id, message, type }]);
     setTimeout(() => remove(id), duration);
-  };
+  }, [remove]);
   return { toasts, add, remove };
 };
 const Toasts = ({ toasts, remove }) => (
-  <div style={{ position: "fixed", bottom: 24, right: 24, zIndex: 9999, display: "flex", flexDirection: "column", gap: 10 }}>
+  <div role="status" aria-live="polite" style={{ position: "fixed", bottom: 24, right: 24, zIndex: 9999, display: "flex", flexDirection: "column", gap: 10 }}>
     {toasts.map((t) => (
       <div key={t.id} onClick={() => remove(t.id)}
         style={{
           display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 10, cursor: "pointer",
-          background: t.type === "success" ? "#1a2e1f" : t.type === "error" ? "#2e1a1a" : "#1a1e25",
-          border: `1px solid ${t.type === "success" ? "rgba(76,175,125,0.3)" : t.type === "error" ? "rgba(224,84,84,0.3)" : "rgba(255,255,255,0.07)"}`,
-          color: t.type === "success" ? "#4caf7d" : t.type === "error" ? "#e05454" : "#e8eaf0",
-          fontSize: 13.5, minWidth: 240, maxWidth: 360, fontFamily: "'DM Sans', sans-serif", boxShadow: "0 4px 16px rgba(0,0,0,0.5)"
+          background: t.type === "success" ? "#edf4ea" : t.type === "error" ? "#fbeee9" : "var(--bg-surface)",
+          border: `1px solid ${t.type === "success" ? "rgba(76,175,125,0.3)" : t.type === "error" ? "rgba(224,84,84,0.3)" : "var(--border)"}`,
+          color: t.type === "success" ? "#4f7a43" : t.type === "error" ? "#b5452b" : "var(--text-primary)",
+          fontSize: 13.5, minWidth: 240, maxWidth: 360, fontFamily: "'DM Sans', sans-serif", boxShadow: "var(--shadow-md)"
         }}>
         <span>{t.type === "success" ? "✓" : t.type === "error" ? "✕" : "·"}</span>
         <span>{t.message}</span>
@@ -174,28 +175,83 @@ const Toasts = ({ toasts, remove }) => (
   </div>
 );
 
+/* ─── Utilidades ─────────────────────────────────────────── */
+const formatCOP = (v) => `$${Math.round(Number(v) || 0).toLocaleString("es-CO")}`;
+const hoyISO = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
+const parseFecha = (raw) => (raw ? new Date(String(raw).length === 10 ? `${raw}T00:00:00` : raw) : null);
+const formatFecha = (raw, opts = { day: "2-digit", month: "short", year: "numeric" }) => {
+  const d = parseFecha(raw);
+  return !d || isNaN(d) ? "—" : d.toLocaleDateString("es-CO", opts);
+};
+const formatFechaHora = (raw) => {
+  const d = parseFecha(raw);
+  return !d || isNaN(d) ? "—" : d.toLocaleString("es-CO", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+};
+const toList = (data) => (Array.isArray(data) ? data : data?.results ?? []);
+const fetchList = async (url) => {
+  const res = await apiFetch(url);
+  if (!res.ok) throw new Error(String(res.status));
+  return toList(await res.json());
+};
+// Convierte la respuesta de error de DRF en un texto legible
+const errorMsg = async (res, fallback) => {
+  try {
+    const data = await res.json();
+    if (data?.error) return data.error;
+    if (data?.detail) return data.detail;
+    if (data && typeof data === "object") return Object.values(data).flat().join(" · ");
+  } catch { /* respuesta sin cuerpo */ }
+  return fallback;
+};
+// CSV con ; y BOM para que Excel en español lo abra con tildes y columnas bien
+const descargarCSV = (nombre, filas) => {
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = "﻿" + filas.map((f) => f.map(esc).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+const useEscape = (onClose) => {
+  useEffect(() => {
+    const h = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+};
+const abrirWhatsApp = (telefono, mensaje) => {
+  const tel = `57${String(telefono || "").replace(/\D/g, "")}`;
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`, "_blank", "noopener");
+};
+
 /* ─── Estilos DJ ─────────────────────────────────────────── */
 const DJ = {
-  page: { fontFamily: "'DM Sans', sans-serif", fontSize: 13.5, color: "#e8eaf0" },
-  fieldRow: { display: "flex", alignItems: "flex-start", borderBottom: "1px solid rgba(255,255,255,0.06)", padding: "12px 0" },
-  fieldLabel: { width: 180, minWidth: 180, fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 500, color: "#4a4f5e", letterSpacing: "0.07em", textTransform: "uppercase", paddingTop: 8, paddingRight: 16 },
+  page: { fontFamily: "'DM Sans', sans-serif", fontSize: 13.5, color: "var(--text-primary)" },
+  fieldRow: { display: "flex", alignItems: "flex-start", borderBottom: "1px solid var(--border)", padding: "12px 0" },
+  fieldLabel: { width: 180, minWidth: 180, fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 500, color: "var(--text-muted)", letterSpacing: "0.07em", textTransform: "uppercase", paddingTop: 8, paddingRight: 16 },
   fieldInput: { flex: 1 },
-  input: { background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", color: "#e8eaf0", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  textarea: { background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", color: "#e8eaf0", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", minHeight: 120, resize: "vertical", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  select: { background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", color: "#e8eaf0", padding: "8px 10px", fontSize: 13.5, outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  inlineHeader: { background: "#1a1e25", borderLeft: "3px solid #e8c547", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#e8c547", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
-  inlineHeaderBlue: { background: "#1a1e25", borderLeft: "3px solid #5b9cf6", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#5b9cf6", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
-  inlineHeaderGreen: { background: "#1a1e25", borderLeft: "3px solid #4caf7d", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#4caf7d", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
+  input: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
+  textarea: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", minHeight: 120, resize: "vertical", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
+  select: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
+  inlineHeader: { background: "var(--bg-surface)", borderLeft: "3px solid #9a6a1c", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#9a6a1c", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
+  inlineHeaderBlue: { background: "var(--bg-surface)", borderLeft: "3px solid #3f6b94", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#3f6b94", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
+  inlineHeaderGreen: { background: "var(--bg-surface)", borderLeft: "3px solid #4f7a43", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#4f7a43", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
   inlineTable: { width: "100%", borderCollapse: "collapse" },
-  inlineTh: { background: "#13161b", padding: "8px 10px", fontSize: 11, fontFamily: "'DM Mono', monospace", fontWeight: 500, color: "#4a4f5e", textAlign: "left", letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid rgba(255,255,255,0.06)" },
-  inlineTd: { padding: "7px 8px", borderBottom: "1px solid rgba(255,255,255,0.04)", verticalAlign: "middle" },
-  inlineInput: { background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", color: "#e8eaf0", padding: "5px 8px", fontSize: 12.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 4, fontFamily: "'DM Sans', sans-serif" },
-  addLink: { display: "inline-block", marginTop: 8, color: "#5b9cf6", fontSize: 12.5, cursor: "pointer", fontFamily: "'DM Mono', monospace", textDecoration: "underline" },
-  removeBtn: { background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#e05454", width: 24, height: 24, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, flexShrink: 0 },
-  saveBar: { background: "#13161b", padding: "14px 0", display: "flex", gap: 8, flexWrap: "wrap", borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 24 },
-  btnSave: { background: "#e8c547", color: "#0d0f12", border: "none", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", fontWeight: 600, borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
-  btnAlt: { background: "transparent", color: "#8a8f9e", border: "1px solid rgba(255,255,255,0.1)", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
-  btnBack: { background: "transparent", color: "#5b9cf6", border: "none", padding: "6px 0", fontSize: 13.5, cursor: "pointer", fontFamily: "'DM Sans', sans-serif", textDecoration: "underline" },
+  inlineTh: { background: "var(--bg-hover)", padding: "8px 10px", fontSize: 11, fontFamily: "'DM Mono', monospace", fontWeight: 500, color: "var(--text-muted)", textAlign: "left", letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid var(--border)" },
+  inlineTd: { padding: "7px 8px", borderBottom: "1px solid var(--border)", verticalAlign: "middle" },
+  inlineInput: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "5px 8px", fontSize: 12.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 4, fontFamily: "'DM Sans', sans-serif" },
+  addLink: { display: "inline-block", marginTop: 8, color: "#3f6b94", fontSize: 12.5, cursor: "pointer", fontFamily: "'DM Mono', monospace", textDecoration: "underline" },
+  removeBtn: { background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#b5452b", width: 24, height: 24, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, flexShrink: 0 },
+  saveBar: { background: "var(--bg-hover)", padding: "14px 0", display: "flex", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--border)", marginTop: 24 },
+  btnSave: { background: "#9a6a1c", color: "#fff", border: "none", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", fontWeight: 600, borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
+  btnAlt: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-hover)", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
+  btnBack: { background: "transparent", color: "#3f6b94", border: "none", padding: "6px 0", fontSize: 13.5, cursor: "pointer", fontFamily: "'DM Sans', sans-serif", textDecoration: "underline" },
 };
 
 /* ─── Helpers ────────────────────────────────────────────── */
@@ -219,12 +275,37 @@ const getItemPk = (section, item) => {
 /* ═══════════════════════════════════════════════════════════
    MODAL DETALLE PEDIDO
    ═══════════════════════════════════════════════════════════ */
-const PedidoDetalleModal = ({ pedido, onClose }) => {
+const labelEstadoPedido = (estado) => ESTADOS_PEDIDO.find((e) => e.value === estado)?.label || estado;
+
+// Selector de estado coloreado según el estado actual
+const EstadoSelect = ({ value, opciones, meta, disabled, onChange }) => {
+  const s = meta[value] || Object.values(meta)[0];
+  return (
+    <select className="pa-estado-select" value={value} disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+      style={{ background: s.bg, borderColor: s.border, color: s.color }}>
+      {opciones.map(({ value: v, label }) => <option key={v} value={v}>{label}</option>)}
+    </select>
+  );
+};
+
+const DetailBlock = ({ titulo, filas }) => (
+  <div className="pa-detail-block">
+    <div className="pa-detail-title">{titulo}</div>
+    {filas.map(([k, v]) => (
+      <div key={k} className="pa-kv"><span>{k}</span><span>{v}</span></div>
+    ))}
+  </div>
+);
+
+const PedidoDetalleModal = ({ pedido, onClose, onEstado, updating }) => {
+  useEscape(onClose);
   if (!pedido) return null;
   const items = pedido.items || [];
-  const meta = [
+  const nombre = `${pedido.usuario_nombre || ""} ${pedido.usuario_primer_apellido || ""}`.trim();
+  const cliente = [
+    ["Nombre", nombre],
     ["Identificación", pedido.usuario_identificacion],
-    ["Nombre", `${pedido.usuario_nombre || ""} ${pedido.usuario_primer_apellido || ""}`.trim()],
     ["Correo", pedido.usuario_correo],
     ["Teléfono", pedido.usuario_telefono],
   ].filter(([, v]) => v);
@@ -237,93 +318,62 @@ const PedidoDetalleModal = ({ pedido, onClose }) => {
 
   return (
     <div className="pa-overlay" onClick={onClose}>
-      <div className="pa-modal" style={{ maxWidth: 580, maxHeight: "90vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+      <div className="pa-modal pa-modal--wide" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="pa-modal-header">
-          <h3 style={{ fontFamily: "'DM Mono', monospace", fontSize: 14, display: "flex", alignItems: "center", gap: 10 }}>
-            Pedido
-            <span style={{ background: "rgba(232,197,71,0.15)", border: "1px solid rgba(232,197,71,0.3)", color: "#e8c547", padding: "2px 10px", borderRadius: 6, fontSize: 13 }}>
-              #{pedido.id}
-            </span>
-            <EstadoPedidoBadge estado={pedido.estado} />
-          </h3>
-          <button className="pa-modal-close" onClick={onClose}>✕</button>
+          <h3>Pedido #{pedido.id}</h3>
+          <button className="pa-modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
-
-        <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-
-          {/* Cliente */}
-          <div>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>
-              Cliente
-            </div>
-            <div style={{ background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
-              {meta.map(([label, val]) => (
-                <div key={label} style={{ display: "flex", gap: 12, fontSize: 13 }}>
-                  <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#4a4f5e", minWidth: 110 }}>{label}</span>
-                  <span style={{ color: "#e8eaf0" }}>{val}</span>
-                </div>
-              ))}
-            </div>
+        <div className="pa-modal-body">
+          <div className="pa-detail-top">
+            <span className="pa-muted">{formatFechaHora(pedido.fecha)}</span>
+            <EstadoSelect value={pedido.estado} opciones={ESTADOS_PEDIDO} meta={ESTADO_PEDIDO_META}
+              disabled={updating} onChange={(v) => onEstado(pedido, v)} />
           </div>
 
-          {/* Envío */}
-          {envio.length > 0 && (
-            <div>
-              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>
-                Dirección de envío
-              </div>
-              <div style={{ background: "#1a1e25", border: "1px solid rgba(91,156,246,0.15)", borderRadius: 8, padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
-                {envio.map(([label, val]) => (
-                  <div key={label} style={{ display: "flex", gap: 12, fontSize: 13 }}>
-                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#4a4f5e", minWidth: 110 }}>{label}</span>
-                    <span style={{ color: "#e8eaf0" }}>{val}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="pa-detail-grid">
+            <DetailBlock titulo="Cliente" filas={cliente} />
+            {envio.length > 0
+              ? <DetailBlock titulo="Envío" filas={envio} />
+              : <div className="pa-detail-block"><div className="pa-detail-title">Envío</div><span className="pa-muted">Sin datos de envío.</span></div>}
+          </div>
+
+          <div className="pa-detail-title" style={{ marginTop: 18 }}>Productos ({items.length})</div>
+          {items.length === 0 ? (
+            <p className="pa-muted">Sin productos registrados.</p>
+          ) : (
+            <table className="pa-mini-table">
+              <thead>
+                <tr><th>Producto</th><th className="num">Cant.</th><th className="num">Precio</th><th className="num">Subtotal</th></tr>
+              </thead>
+              <tbody>
+                {items.map((item, i) => {
+                  const precio = item.precio_unitario;
+                  return (
+                    <tr key={item.id ?? i}>
+                      <td>{item.producto_nombre || `Producto #${item.producto}`}</td>
+                      <td className="num">{item.cantidad}</td>
+                      <td className="num">{precio != null ? formatCOP(precio) : "—"}</td>
+                      <td className="num">{precio != null ? formatCOP(precio * item.cantidad) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           )}
 
-          {/* Items */}
-          <div>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 8 }}>
-              Productos ({items.length})
-            </div>
-            {items.length === 0 ? (
-              <div style={{ color: "#4a4f5e", fontSize: 12, fontFamily: "'DM Mono', monospace", padding: "10px 0" }}>Sin items registrados.</div>
-            ) : (
-              <div style={{ background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr>
-                      {["Producto", "Cant."].map((h) => (
-                        <th key={h} style={{ background: "#13161b", padding: "8px 12px", fontSize: 10, fontFamily: "'DM Mono', monospace", color: "#4a4f5e", textAlign: "left", letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, i) => (
-                      <tr key={item.id ?? i}>
-                        <td style={{ padding: "9px 12px", fontSize: 13, borderBottom: "1px solid rgba(255,255,255,0.04)", color: "#e8eaf0" }}>
-                          {item.producto_nombre || `Producto #${item.producto}`}
-                        </td>
-                        <td style={{ padding: "9px 12px", fontSize: 13, borderBottom: "1px solid rgba(255,255,255,0.04)", color: "#e8eaf0", textAlign: "center", fontFamily: "'DM Mono', monospace", width: 70 }}>
-                          {item.cantidad}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <div className="pa-total-row">
+            <span>Total</span>
+            <strong>{formatCOP(pedido.total)}</strong>
           </div>
 
-          {/* Total */}
-          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, paddingTop: 4, borderTop: "1px solid rgba(255,255,255,0.06)" }}>
-            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#4a4f5e", textTransform: "uppercase", letterSpacing: "0.08em" }}>Total</span>
-            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 20, fontWeight: 600, color: "#e8c547" }}>
-              ${Number(pedido.total).toLocaleString("es-CO")}
-            </span>
-          </div>
+          {pedido.usuario_telefono && (
+            <div className="pa-modal-actions">
+              <button className="pa-btn pa-btn--whatsapp" onClick={() => abrirWhatsApp(
+                pedido.usuario_telefono,
+                `Hola ${pedido.usuario_nombre}, te contactamos de *Mestizo Mobiliario* sobre tu pedido *#${pedido.id}*, que se encuentra en estado *${labelEstadoPedido(pedido.estado)}*. ¿Tienes alguna pregunta?`
+              )}>💬 Escribir por WhatsApp</button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -333,125 +383,111 @@ const PedidoDetalleModal = ({ pedido, onClose }) => {
 /* ═══════════════════════════════════════════════════════════
    PEDIDO SECTION
    ═══════════════════════════════════════════════════════════ */
-const PedidoSection = ({ section, toast }) => {
+const PedidoSection = ({ section, toast, onDataChange }) => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
-  const [detalle, setDetalle] = useState(null);
+  const [detalleId, setDetalleId] = useState(null);
   const [updatingEstado, setUpdatingEstado] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmCancel, setConfirmCancel] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    try {
-      const res = await apiFetch(section.endpoint);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setRows(Array.isArray(data) ? data : (data.results ?? []));
-    } catch { toast("Error al cargar Pedidos", "error"); }
+    try { setRows(await fetchList(section.endpoint)); }
+    catch { toast("Error al cargar los pedidos.", "error"); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line
 
-  const handleEstado = async (id, nuevoEstado) => {
+  const cambiarEstado = async (id, nuevoEstado) => {
     setUpdatingEstado(id);
     try {
-      const res = await apiFetch(
-        `${section.estadoEndpoint || `${BASE}/pedidos/`}${id}/estado/`,
-        { method: "PATCH", body: JSON.stringify({ estado: nuevoEstado }) }
-      );
-      if (!res.ok) throw new Error();
-      toast(`Estado actualizado a "${ESTADOS_PEDIDO.find((e) => e.value === nuevoEstado)?.label || nuevoEstado}".`, "success");
-      setRows((prev) => prev.map((r) => r.id === id ? { ...r, estado: nuevoEstado } : r));
-      // Actualizar detalle si está abierto
-      setDetalle((prev) => prev?.id === id ? { ...prev, estado: nuevoEstado } : prev);
-    } catch { toast("No se pudo actualizar el estado.", "error"); }
+      const res = await apiFetch(`${BASE}/pedidos/${id}/estado/`, {
+        method: "PATCH", body: JSON.stringify({ estado: nuevoEstado }),
+      });
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo actualizar el estado."));
+      const label = labelEstadoPedido(nuevoEstado);
+      // El backend avisa al cliente por correo en todos los estados menos "pendiente"
+      toast(nuevoEstado === "pendiente" ? `Estado: ${label}.` : `Estado: ${label}. Se avisó al cliente por correo.`, "success");
+      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, estado: nuevoEstado } : r)));
+      onDataChange?.();
+    } catch (e) { toast(e.message || "No se pudo actualizar el estado.", "error"); }
     finally { setUpdatingEstado(null); }
+  };
+
+  const solicitarEstado = (pedido, nuevo) => {
+    if (nuevo === pedido.estado) return;
+    if (nuevo === "cancelado") setConfirmCancel(pedido);
+    else cambiarEstado(pedido.id, nuevo);
   };
 
   const handleDelete = async (id) => {
     try {
-      // La lista está en /lista/ pero el CRUD base es /api/pedidos/<id>/
-      const deleteUrl = `${BASE}/pedidos/${id}/`;
-      const res = await apiFetch(deleteUrl, { method: "DELETE" });
-      if (res.status !== 204 && !res.ok) throw new Error();
+      const res = await apiFetch(`${BASE}/pedidos/${id}/`, { method: "DELETE" });
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo eliminar el pedido."));
       toast("Pedido eliminado.", "success");
       setRows((prev) => prev.filter((r) => r.id !== id));
-    } catch { toast("No se pudo eliminar el pedido.", "error"); }
+      if (detalleId === id) setDetalleId(null);
+      onDataChange?.();
+    } catch (e) { toast(e.message, "error"); }
     setConfirmDelete(null);
   };
 
-  const filtered = rows.filter((r) => {
-    const q = busqueda.toLowerCase();
-    const matchSearch = !busqueda || [
-      r.id, r.usuario_nombre, r.usuario_primer_apellido,
-      r.usuario_correo, r.usuario_identificacion, r.ciudad,
-    ].some((v) => String(v ?? "").toLowerCase().includes(q));
-    const matchEstado = !filtroEstado || r.estado === filtroEstado;
-    return matchSearch && matchEstado;
-  });
+  const q = busqueda.trim().toLowerCase();
+  const porBusqueda = rows.filter((r) => !q || [
+    r.id, r.usuario_nombre, r.usuario_primer_apellido, r.usuario_correo,
+    r.usuario_identificacion, r.usuario_telefono, r.ciudad,
+  ].some((v) => String(v ?? "").toLowerCase().includes(q)));
+  const filtered = porBusqueda.filter((r) => !filtroEstado || r.estado === filtroEstado);
+  const totalFiltrado = filtered.filter((r) => r.estado !== "cancelado").reduce((s, r) => s + Number(r.total || 0), 0);
+  const detalle = rows.find((r) => r.id === detalleId) || null;
 
-  // Conteo por estado para el resumen
-  const conteoEstados = ESTADOS_PEDIDO.map(({ value, label }) => ({
-    value, label, count: rows.filter((r) => r.estado === value).length,
-  }));
-
-  const formatFecha = (raw) => {
-    if (!raw) return "—";
-    const d = new Date(raw);
-    return d.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+  const exportar = () => {
+    descargarCSV(`pedidos-${hoyISO()}.csv`, [
+      ["Pedido", "Fecha", "Cliente", "Identificación", "Correo", "Teléfono", "Ciudad", "Dirección", "Productos", "Total", "Estado"],
+      ...filtered.map((r) => [
+        r.id, formatFecha(r.fecha),
+        `${r.usuario_nombre || ""} ${r.usuario_primer_apellido || ""}`.trim(),
+        r.usuario_identificacion, r.usuario_correo, r.usuario_telefono, r.ciudad, r.direccion,
+        (r.items || []).map((i) => `${i.cantidad}x ${i.producto_nombre}`).join(", "),
+        Math.round(Number(r.total) || 0), labelEstadoPedido(r.estado),
+      ]),
+    ]);
   };
 
   return (
     <div className="pa-section">
-
-      {/* ── Resumen de estados ── */}
       {!loading && rows.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
-          {conteoEstados.map(({ value, label, count }) => {
-            const meta = ESTADO_PEDIDO_META[value] || ESTADO_PEDIDO_META.pendiente;
+        <div className="pa-chips">
+          <button className={`pa-chip ${!filtroEstado ? "is-active" : ""}`} onClick={() => setFiltroEstado("")}>
+            Todos <span className="pa-chip-count">{porBusqueda.length}</span>
+          </button>
+          {ESTADOS_PEDIDO.map(({ value, label }) => {
+            const meta = ESTADO_PEDIDO_META[value];
             const active = filtroEstado === value;
             return (
-              <button key={value} onClick={() => setFiltroEstado(active ? "" : value)}
-                style={{
-                  display: "flex", alignItems: "center", gap: 8,
-                  background: active ? meta.bg : "rgba(255,255,255,0.03)",
-                  border: `1px solid ${active ? meta.border : "rgba(255,255,255,0.08)"}`,
-                  color: active ? meta.color : "#4a4f5e",
-                  borderRadius: 8, padding: "7px 14px", cursor: "pointer",
-                  fontFamily: "'DM Mono', monospace", fontSize: 11,
-                  letterSpacing: "0.06em", transition: "all 0.15s",
-                }}>
-                <span style={{ fontSize: 13 }}>{meta.icon}</span>
-                <span style={{ textTransform: "uppercase" }}>{label}</span>
-                <span style={{
-                  background: active ? meta.color : "rgba(255,255,255,0.08)",
-                  color: active ? "#0d0f12" : "#4a4f5e",
-                  borderRadius: 20, padding: "1px 8px", fontSize: 11, fontWeight: 600,
-                }}>{count}</span>
+              <button key={value} className={`pa-chip ${active ? "is-active" : ""}`}
+                onClick={() => setFiltroEstado(active ? "" : value)}
+                style={active ? { background: meta.bg, borderColor: meta.border, color: meta.color } : undefined}>
+                <span>{meta.icon}</span> {label}
+                <span className="pa-chip-count">{porBusqueda.filter((r) => r.estado === value).length}</span>
               </button>
             );
           })}
-          {filtroEstado && (
-            <button onClick={() => setFiltroEstado("")}
-              style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.07)", color: "#4a4f5e", borderRadius: 8, padding: "7px 12px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11 }}>
-              ✕ limpiar filtro
-            </button>
-          )}
         </div>
       )}
 
-      {/* ── Barra de búsqueda ── */}
       <div className="pa-section-bar">
-        <input className="pa-search" placeholder="Buscar por nombre, correo, ID…"
+        <input className="pa-search" placeholder="Buscar por cliente, correo, cédula, teléfono, ciudad o #pedido…"
           value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <button className="pa-btn pa-btn--ghost" onClick={exportar} disabled={!filtered.length}>⬇ Exportar CSV</button>
       </div>
 
       {!loading && (
         <p className="pa-count">
-          {filtered.length} pedido{filtered.length !== 1 ? "s" : ""}
-          {filtroEstado && <span style={{ color: "#4a4f5e", fontWeight: 400 }}> · filtrado por estado</span>}
+          {filtered.length} pedido{filtered.length !== 1 ? "s" : ""} · {formatCOP(totalFiltrado)} sin contar cancelados
         </p>
       )}
 
@@ -459,137 +495,82 @@ const PedidoSection = ({ section, toast }) => {
       {!loading && filtered.length === 0 && (
         <div className="pa-state">
           <span className="pa-state-icon">📭</span>
-          <span>{busqueda || filtroEstado ? "Sin resultados para ese filtro." : "Sin pedidos registrados."}</span>
+          <span>{busqueda || filtroEstado ? "Ningún pedido coincide con el filtro." : "Aún no hay pedidos."}</span>
         </div>
       )}
 
-      {/* ── Tabla ── */}
       {!loading && filtered.length > 0 && (
         <div className="pa-table-wrap">
           <table className="pa-table">
             <thead>
               <tr>
-                <th style={{ width: 60 }}>ID</th>
+                <th>Pedido</th>
                 <th>Cliente</th>
-                <th>Correo</th>
                 <th>Ciudad</th>
-                <th style={{ width: 100 }}>Fecha</th>
-                <th style={{ width: 90, textAlign: "right" }}>Total</th>
-                <th style={{ width: 220 }}>Estado</th>
+                <th className="num">Productos</th>
+                <th className="num">Total</th>
+                <th>Estado</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((row) => (
-                <tr key={row.id}>
-                  {/* ID */}
-                  <td>
-                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, color: "#e8c547" }}>
-                      #{row.id}
-                    </span>
-                  </td>
-
-                  {/* Cliente */}
-                  <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span style={{ fontSize: 13.5, color: "#e8eaf0" }}>
-                        {`${row.usuario_nombre || ""} ${row.usuario_primer_apellido || ""}`.trim() || <span className="pa-empty">—</span>}
-                      </span>
-                      {row.usuario_identificacion && (
-                        <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e" }}>
-                          {row.usuario_identificacion}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Correo */}
-                  <td>
-                    <span style={{ fontSize: 12, color: "#8a8f9e" }}>
-                      {row.usuario_correo || <span className="pa-empty">—</span>}
-                    </span>
-                  </td>
-
-                  {/* Ciudad */}
-                  <td>
-                    <span style={{ fontSize: 12.5 }}>
-                      {row.ciudad || <span className="pa-empty">—</span>}
-                    </span>
-                  </td>
-
-                  {/* Fecha */}
-                  <td>
-                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11.5, color: "#8a8f9e" }}>
-                      {formatFecha(row.fecha)}
-                    </span>
-                  </td>
-
-                  {/* Total */}
-                  <td style={{ textAlign: "right" }}>
-                    <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, fontWeight: 600, color: "#e8c547" }}>
-                      ${Number(row.total).toLocaleString("es-CO")}
-                    </span>
-                  </td>
-
-                  {/* Estado — badge + selector */}
-                  <td>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                      <EstadoPedidoBadge estado={row.estado} />
-                      <select
-                        value={row.estado}
-                        disabled={updatingEstado === row.id}
-                        onChange={(e) => handleEstado(row.id, e.target.value)}
-                        style={{
-                          background: "#1a1e25",
-                          border: "1px solid rgba(255,255,255,0.1)",
-                          color: "#8a8f9e", fontSize: 11, borderRadius: 4,
-                          padding: "3px 6px", cursor: "pointer", outline: "none",
-                          fontFamily: "'DM Mono', monospace",
-                          opacity: updatingEstado === row.id ? 0.5 : 1,
-                        }}>
-                        {ESTADOS_PEDIDO.map(({ value, label }) => (
-                          <option key={value} value={value}>{label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </td>
-
-                  {/* Acciones */}
-                  <td className="pa-td-actions" style={{ gap: 6 }}>
-                    <button className="pa-action" title="Ver detalle"
-                      style={{ background: "rgba(91,156,246,0.1)", border: "1px solid rgba(91,156,246,0.3)", color: "#5b9cf6", fontSize: 14 }}
-                      onClick={() => setDetalle(row)}>
-                      👁
-                    </button>
-                    {row.usuario_telefono && (
-                      <button className="pa-action" title={`WhatsApp a ${row.usuario_nombre}`}
-                        style={{ background: "rgba(37,211,102,0.1)", border: "1px solid rgba(37,211,102,0.3)", color: "#25d366", fontSize: 14 }}
-                        onClick={() => {
-                          const tel = `57${row.usuario_telefono.replace(/\D/g, "")}`;
-                          const estadoLabel = ESTADOS_PEDIDO.find((e) => e.value === row.estado)?.label || row.estado;
-                          const msg = encodeURIComponent(
-                            `Hola ${row.usuario_nombre}, te contactamos de *Mestizo Mobiliario* para informarte que tu pedido *#${row.id}* se encuentra en estado *${estadoLabel}*. ¿Tienes alguna pregunta?`
-                          );
-                          window.open(`https://wa.me/${tel}?text=${msg}`, "_blank");
-                        }}>
-                        💬
-                      </button>
-                    )}
-                    <button className="pa-action pa-action--del" title="Eliminar pedido"
-                      onClick={() => setConfirmDelete(row.id)}>
-                      🗑
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((row) => {
+                const unidades = (row.items || []).reduce((s, i) => s + Number(i.cantidad || 0), 0);
+                return (
+                  <tr key={row.id} className="pa-row-click" onClick={() => setDetalleId(row.id)}>
+                    <td>
+                      <div className="pa-cell-main pa-mono pa-accent">#{row.id}</div>
+                      <div className="pa-cell-sub">{formatFecha(row.fecha)}</div>
+                    </td>
+                    <td>
+                      <div className="pa-cell-main">{`${row.usuario_nombre || ""} ${row.usuario_primer_apellido || ""}`.trim() || "—"}</div>
+                      <div className="pa-cell-sub">{row.usuario_correo}</div>
+                    </td>
+                    <td>{row.ciudad || <span className="pa-empty">—</span>}</td>
+                    <td className="num">{unidades}</td>
+                    <td className="num pa-mono"><strong>{formatCOP(row.total)}</strong></td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <EstadoSelect value={row.estado} opciones={ESTADOS_PEDIDO} meta={ESTADO_PEDIDO_META}
+                        disabled={updatingEstado === row.id} onChange={(v) => solicitarEstado(row, v)} />
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div className="pa-td-actions">
+                        <button className="pa-action pa-action--edit" title="Ver detalle" onClick={() => setDetalleId(row.id)}>👁</button>
+                        {row.usuario_telefono && (
+                          <button className="pa-action pa-action--whatsapp" title={`WhatsApp a ${row.usuario_nombre}`}
+                            onClick={() => abrirWhatsApp(row.usuario_telefono,
+                              `Hola ${row.usuario_nombre}, te contactamos de *Mestizo Mobiliario* sobre tu pedido *#${row.id}*, que se encuentra en estado *${labelEstadoPedido(row.estado)}*. ¿Tienes alguna pregunta?`)}>
+                            💬
+                          </button>
+                        )}
+                        <button className="pa-action pa-action--del" title="Eliminar pedido" onClick={() => setConfirmDelete(row.id)}>🗑</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
-      {detalle && <PedidoDetalleModal pedido={detalle} onClose={() => setDetalle(null)} />}
+      {detalle && (
+        <PedidoDetalleModal pedido={detalle} onClose={() => setDetalleId(null)}
+          onEstado={solicitarEstado} updating={updatingEstado === detalle.id} />
+      )}
+      {confirmCancel && (
+        <Confirm
+          titulo={`¿Cancelar el pedido #${confirmCancel.id}?`}
+          mensaje="Se le enviará un correo al cliente avisando la cancelación."
+          textoBoton="Sí, cancelar pedido"
+          onConfirm={async () => { await cambiarEstado(confirmCancel.id, "cancelado"); setConfirmCancel(null); }}
+          onCancel={() => setConfirmCancel(null)} />
+      )}
       {confirmDelete !== null && (
-        <Confirm onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+        <Confirm
+          titulo={`¿Eliminar el pedido #${confirmDelete}?`}
+          mensaje="Se borra del historial y no se puede deshacer. Si solo quieres anularlo, cámbialo a Cancelado."
+          onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
       )}
     </div>
   );
@@ -601,7 +582,7 @@ const PedidoSection = ({ section, toast }) => {
 const ImageGallery = ({ imagenes, onDelete }) => {
   const visible = imagenes.filter((i) => !i.DELETE && i.url_existente);
   if (!visible.length) return (
-    <div style={{ padding: "10px 12px", color: "#4a4f5e", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>
+    <div style={{ padding: "10px 12px", color: "var(--text-muted)", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>
       Sin imágenes guardadas aún.
     </div>
   );
@@ -616,11 +597,11 @@ const ImageGallery = ({ imagenes, onDelete }) => {
                 style={{ width: 88, height: 88, objectFit: "cover", display: "block" }}
                 onError={(e) => { e.target.style.display = "none"; }} />
             </a>
-            <span style={{ position: "absolute", bottom: 4, left: 4, background: "rgba(0,0,0,0.75)", color: "#e8eaf0", fontSize: 9, fontFamily: "'DM Mono', monospace", padding: "1px 5px", borderRadius: 4 }}>
+            <span style={{ position: "absolute", bottom: 4, left: 4, background: "rgba(0,0,0,0.75)", color: "var(--text-primary)", fontSize: 9, fontFamily: "'DM Mono', monospace", padding: "1px 5px", borderRadius: 4 }}>
               #{img.orden}
             </span>
             <button type="button" title="Eliminar imagen" onClick={() => onDelete(img._uid)}
-              style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#e05454", border: "2px solid #13161b", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
+              style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#b5452b", border: "2px solid var(--bg-hover)", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
               ✕
             </button>
           </div>
@@ -650,14 +631,14 @@ const NewImageRow = ({ img, onChange, onRemove }) => {
         {preview ? (
           <img src={preview} alt="preview" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6, border: "1px solid rgba(76,175,125,0.4)", display: "block" }} />
         ) : (
-          <div style={{ width: 64, height: 64, borderRadius: 6, background: "#1a1e25", border: "1px dashed rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: 64, height: 64, borderRadius: 6, background: "var(--bg-surface)", border: "1px dashed var(--border-hover)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span style={{ fontSize: 22, opacity: 0.25 }}>🖼</span>
           </div>
         )}
       </td>
       <td style={DJ.inlineTd}>
-        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "#8a8f9e", fontSize: 11 }} />
-        {img.imagen_file && <span style={{ color: "#4caf7d", fontSize: 11, display: "block", marginTop: 3 }}>✓ {img.imagen_file.name}</span>}
+        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
+        {img.imagen_file && <span style={{ color: "#4f7a43", fontSize: 11, display: "block", marginTop: 3 }}>✓ {img.imagen_file.name}</span>}
       </td>
       <td style={{ ...DJ.inlineTd, width: 90 }}>
         <input style={{ ...DJ.inlineInput, width: 60 }} type="number" value={img.orden}
@@ -690,14 +671,14 @@ const NewPlanoRow = ({ plano, onChange, onRemove }) => {
         {preview ? (
           <img src={preview} alt="preview" style={{ width: 64, height: 64, objectFit: "contain", background: "#fff", borderRadius: 6, border: "1px solid rgba(91,156,246,0.4)", display: "block" }} />
         ) : (
-          <div style={{ width: 64, height: 64, borderRadius: 6, background: "#1a1e25", border: "1px dashed rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ width: 64, height: 64, borderRadius: 6, background: "var(--bg-surface)", border: "1px dashed var(--border-hover)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <span style={{ fontSize: 22, opacity: 0.25 }}>📐</span>
           </div>
         )}
       </td>
       <td style={DJ.inlineTd}>
-        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "#8a8f9e", fontSize: 11 }} />
-        {plano.imagen_file && <span style={{ color: "#4caf7d", fontSize: 11, display: "block", marginTop: 3 }}>✓ {plano.imagen_file.name}</span>}
+        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
+        {plano.imagen_file && <span style={{ color: "#4f7a43", fontSize: 11, display: "block", marginTop: 3 }}>✓ {plano.imagen_file.name}</span>}
       </td>
       <td style={DJ.inlineTd}>
         <input style={DJ.inlineInput} type="text" value={plano.descripcion} placeholder="Ej: Vista frontal"
@@ -737,32 +718,32 @@ const LoginScreen = ({ onLogin }) => {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0d0f12", fontFamily: "'DM Sans', sans-serif" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-base)", fontFamily: "'DM Sans', sans-serif" }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');`}</style>
-      <form onSubmit={handleSubmit} style={{ background: "#13161b", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, padding: "40px 36px", width: "100%", maxWidth: 380, margin: "0 16px", boxShadow: "0 12px 40px rgba(0,0,0,0.6)" }}>
+      <form onSubmit={handleSubmit} style={{ background: "var(--bg-hover)", border: "1px solid var(--border)", borderRadius: 12, padding: "40px 36px", width: "100%", maxWidth: 380, margin: "0 16px", boxShadow: "var(--shadow-lg)" }}>
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#e8c547", marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#e8c547", boxShadow: "0 0 8px #e8c547", display: "inline-block" }} />
+          <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: "#9a6a1c", marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#9a6a1c", boxShadow: "0 0 8px rgba(227,173,87,0.6)", display: "inline-block" }} />
             Panel de administración
           </div>
-          <h2 style={{ fontSize: 22, fontWeight: 600, color: "#e8eaf0", margin: 0 }}>Iniciar sesión</h2>
+          <h2 style={{ fontSize: 22, fontWeight: 600, color: "var(--text-primary)", margin: 0 }}>Iniciar sesión</h2>
         </div>
-        {error && <div style={{ background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#e05454", padding: "10px 14px", borderRadius: 8, fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>{error}</div>}
+        {error && <div style={{ background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#b5452b", padding: "10px 14px", borderRadius: 8, fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>{error}</div>}
         {[
           { label: "Correo", type: "email", val: correo, set: setCorreo, placeholder: "admin@ejemplo.com" },
           { label: "Contraseña", type: "password", val: contrasena, set: setContrasena, placeholder: "••••••••" },
         ].map(({ label, type, val, set, placeholder }) => (
           <div key={label} style={{ marginBottom: 16 }}>
-            <label style={{ display: "block", fontFamily: "'DM Mono', monospace", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "#4a4f5e", marginBottom: 6 }}>{label}</label>
+            <label style={{ display: "block", fontFamily: "'DM Mono', monospace", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 6 }}>{label}</label>
             <input type={type} value={val} onChange={(e) => set(e.target.value)} placeholder={placeholder} required
-              style={{ width: "100%", padding: "11px 14px", background: "#1a1e25", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 8, color: "#e8eaf0", fontSize: 14, fontFamily: "'DM Sans', sans-serif", outline: "none", boxSizing: "border-box" }}
+              style={{ width: "100%", padding: "11px 14px", background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text-primary)", fontSize: 14, fontFamily: "'DM Sans', sans-serif", outline: "none", boxSizing: "border-box" }}
               onFocus={(e) => e.target.style.borderColor = "rgba(232,197,71,0.4)"}
-              onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.07)"}
+              onBlur={(e) => e.target.style.borderColor = "var(--border)"}
             />
           </div>
         ))}
         <button type="submit" disabled={loading}
-          style={{ width: "100%", marginTop: 8, padding: "12px 0", background: loading ? "#a08830" : "#e8c547", color: "#0d0f12", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: loading ? "not-allowed" : "pointer" }}>
+          style={{ width: "100%", marginTop: 8, padding: "12px 0", background: loading ? "#c9a46a" : "#9a6a1c", color: "#fff", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, fontFamily: "'DM Sans', sans-serif", cursor: loading ? "not-allowed" : "pointer" }}>
           {loading ? "Conectando…" : "Entrar al panel"}
         </button>
       </form>
@@ -971,14 +952,14 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
       <div style={{ marginBottom: 16 }}>
         <button style={DJ.btnBack} onClick={onBack}>← Volver a Productos</button>
       </div>
-      <h2 style={{ color: "#e8eaf0", fontSize: 17, fontWeight: 600, marginBottom: 24, fontFamily: "'DM Mono', monospace" }}>
+      <h2 style={{ color: "var(--text-primary)", fontSize: 17, fontWeight: 600, marginBottom: 24, fontFamily: "'DM Mono', monospace" }}>
         {isEdit ? `Editar: ${item.nombre}` : "Añadir producto"}
       </h2>
 
       {[
         { label: "Nombre *", content: <input style={DJ.input} type="text" value={form.nombre} onChange={(e) => setField("nombre", e.target.value)} /> },
         { label: "Descripción", content: <textarea style={DJ.textarea} value={form.descripcion} onChange={(e) => setField("descripcion", e.target.value)} /> },
-        { label: "Precio *", content: <input style={{ ...DJ.input, width: 150 }} type="number" step="0.01" value={form.precio} onChange={(e) => setField("precio", e.target.value)} /> },
+        { label: "Precio *", content: <input style={{ ...DJ.input, width: 150 }} type="number" step="1" min="0" placeholder="Ej: 1250000" value={form.precio} onChange={(e) => setField("precio", e.target.value)} /> },
         {
           label: "Categoría", content: (
             <select style={DJ.select} value={form.categoria} onChange={(e) => setField("categoria", e.target.value)}>
@@ -999,28 +980,28 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
       <div style={{ border: "1px solid rgba(76,175,125,0.15)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
         <div style={{ padding: "16px 16px 8px" }}>
           <div style={{ marginBottom: 20 }}>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo GLB (Android / Web AR)</div>
+            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo GLB (Android / Web AR)</div>
             <Modelo3DStatus url={glbExistente} label="GLB" onClear={() => { setGlbExistente(null); setField("modelo_glb", null); }} />
             {!glbExistente && (
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#1a1e25", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#8a8f9e" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", border: "1px solid var(--border-hover)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--text-secondary)" }}>
                   <span>📁</span><span>Seleccionar .glb</span>
                   <input type="file" accept=".glb" style={{ display: "none" }} onChange={handleGlbChange} />
                 </label>
-                {glbNuevo && <span style={{ color: "#4caf7d", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {glbNuevo}</span>}
+                {glbNuevo && <span style={{ color: "#4f7a43", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {glbNuevo}</span>}
               </div>
             )}
           </div>
           <div style={{ marginBottom: 8 }}>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4a4f5e", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo USDZ (iOS AR)</div>
+            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo USDZ (iOS AR)</div>
             <Modelo3DStatus url={usdzExistente} label="USDZ" onClear={() => { setUsdzExistente(null); setField("modelo_usdz", null); }} />
             {!usdzExistente && (
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#1a1e25", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#8a8f9e" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", border: "1px solid var(--border-hover)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--text-secondary)" }}>
                   <span>📁</span><span>Seleccionar .usdz</span>
                   <input type="file" accept=".usdz" style={{ display: "none" }} onChange={handleUsdzChange} />
                 </label>
-                {usdzNuevo && <span style={{ color: "#4caf7d", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {usdzNuevo}</span>}
+                {usdzNuevo && <span style={{ color: "#4f7a43", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {usdzNuevo}</span>}
               </div>
             )}
           </div>
@@ -1028,7 +1009,7 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
       </div>
 
       <div style={DJ.inlineHeader}>Dimensiones del producto</div>
-      <div style={{ border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
+      <div style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
         <table style={DJ.inlineTable}>
           <thead><tr>
             <th style={DJ.inlineTh}>Alto (cm)</th>
@@ -1051,7 +1032,7 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
       <div style={{ border: "1px solid rgba(91,156,246,0.15)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
         {activePlanosGuardados.length > 0 && (
           <>
-            <div style={{ padding: "8px 12px 4px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4caf7d", letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            <div style={{ padding: "8px 12px 4px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4f7a43", letterSpacing: "0.06em", textTransform: "uppercase" }}>
               Guardados — {activePlanosGuardados.length} plano{activePlanosGuardados.length !== 1 ? "s" : ""}
             </div>
             <div style={{ padding: "8px 12px 12px", display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -1064,12 +1045,12 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
                       onError={(e) => { e.target.style.display = "none"; }} />
                   </a>
                   {pl.descripcion && (
-                    <span style={{ display: "block", textAlign: "center", fontSize: 10, color: "#8a8f9e", fontFamily: "'DM Mono', monospace", marginTop: 4, maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span style={{ display: "block", textAlign: "center", fontSize: 10, color: "var(--text-secondary)", fontFamily: "'DM Mono', monospace", marginTop: 4, maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {pl.descripcion}
                     </span>
                   )}
                   <button type="button" onClick={() => removePlano(pl._uid)}
-                    style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#e05454", border: "2px solid #13161b", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
+                    style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#b5452b", border: "2px solid var(--bg-hover)", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
                     ✕
                   </button>
                 </div>
@@ -1079,7 +1060,7 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
         )}
         {activePlanosNuevos.length > 0 && (
           <>
-            <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#5b9cf6", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevos a subir</div>
+            <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#3f6b94", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevos a subir</div>
             <table style={DJ.inlineTable}>
               <thead><tr>
                 <th style={{ ...DJ.inlineTh, width: 72 }}>Preview</th>
@@ -1097,7 +1078,7 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
           </>
         )}
         {activePlanosGuardados.length === 0 && activePlanosNuevos.length === 0 && (
-          <div style={{ padding: "12px", color: "#4a4f5e", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>Sin planos técnicos aún.</div>
+          <div style={{ padding: "12px", color: "var(--text-muted)", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>Sin planos técnicos aún.</div>
         )}
         <div style={{ padding: "8px 12px" }}>
           <span style={DJ.addLink} onClick={() => setPlanos((p) => [...p, emptyPlano()])}>+ Agregar plano técnico</span>
@@ -1110,7 +1091,7 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
         const imagenesNuevas = imagenes.filter((i) => !i.DELETE && !i.url_existente && (i._colorUid === color._uid || i._colorId === color.id));
         const total = imagenesGuardadas.length + imagenesNuevas.length;
         return (
-          <div key={color._uid} style={{ border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, marginBottom: 16, overflow: "hidden" }}>
+          <div key={color._uid} style={{ border: "1px solid var(--border)", borderRadius: 8, marginBottom: 16, overflow: "hidden" }}>
             <table style={DJ.inlineTable}>
               <thead><tr>
                 <th style={{ ...DJ.inlineTh, width: 64 }}>Actual</th>
@@ -1124,16 +1105,16 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
                 <td style={DJ.inlineTd}><input style={DJ.inlineInput} type="text" value={color.nombre} onChange={(e) => setColorField(color._uid, "nombre", e.target.value)} /></td>
                 <td style={DJ.inlineTd}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    {color.codigo_hex && <span style={{ width: 14, height: 14, borderRadius: 3, background: color.codigo_hex, border: "1px solid rgba(255,255,255,0.15)", flexShrink: 0 }} />}
+                    {color.codigo_hex && <span style={{ width: 14, height: 14, borderRadius: 3, background: color.codigo_hex, border: "1px solid var(--border-hover)", flexShrink: 0 }} />}
                     <input style={{ ...DJ.inlineInput, width: 90 }} type="text" value={color.codigo_hex} onChange={(e) => setColorField(color._uid, "codigo_hex", e.target.value)} />
                   </div>
                 </td>
                 <td style={DJ.inlineTd}>
-                  <input type="file" accept="image/*" onChange={(e) => setColorField(color._uid, "imagen_file", e.target.files[0])} style={{ color: "#8a8f9e", fontSize: 11 }} />
+                  <input type="file" accept="image/*" onChange={(e) => setColorField(color._uid, "imagen_file", e.target.files[0])} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
                   {color.imagen_file && (
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                      <img src={URL.createObjectURL(color.imagen_file)} alt="" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 4, border: "1px solid rgba(255,255,255,0.1)" }} />
-                      <span style={{ color: "#4caf7d", fontSize: 11 }}>✓ {color.imagen_file.name}</span>
+                      <img src={URL.createObjectURL(color.imagen_file)} alt="" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 4, border: "1px solid var(--border-hover)" }} />
+                      <span style={{ color: "#4f7a43", fontSize: 11 }}>✓ {color.imagen_file.name}</span>
                     </div>
                   )}
                 </td>
@@ -1142,16 +1123,16 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
                 </td>
               </tr></tbody>
             </table>
-            <div style={{ background: "rgba(76,175,125,0.08)", borderLeft: "3px solid #4caf7d", padding: "8px 14px", fontSize: 10, fontFamily: "'DM Mono', monospace", color: "#4caf7d", letterSpacing: "0.1em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ background: "rgba(76,175,125,0.08)", borderLeft: "3px solid #4f7a43", padding: "8px 14px", fontSize: 10, fontFamily: "'DM Mono', monospace", color: "#4f7a43", letterSpacing: "0.1em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 8 }}>
               <span>Imágenes — {color.nombre || "sin nombre"}</span>
-              <span style={{ background: total > 0 ? "rgba(76,175,125,0.2)" : "rgba(74,79,94,0.3)", border: `1px solid ${total > 0 ? "rgba(76,175,125,0.4)" : "rgba(74,79,94,0.3)"}`, color: total > 0 ? "#4caf7d" : "#4a4f5e", borderRadius: 20, padding: "1px 8px", fontSize: 10, fontWeight: 600 }}>
+              <span style={{ background: total > 0 ? "rgba(76,175,125,0.2)" : "rgba(74,79,94,0.3)", border: `1px solid ${total > 0 ? "rgba(76,175,125,0.4)" : "rgba(74,79,94,0.3)"}`, color: total > 0 ? "#4f7a43" : "var(--text-muted)", borderRadius: 20, padding: "1px 8px", fontSize: 10, fontWeight: 600 }}>
                 {total} imagen{total !== 1 ? "es" : ""}
               </span>
             </div>
             <ImageGallery imagenes={imagenesGuardadas} onDelete={removeImagen} />
             {imagenesNuevas.length > 0 && (
               <>
-                <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#5b9cf6", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevas a subir</div>
+                <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#3f6b94", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevas a subir</div>
                 <table style={DJ.inlineTable}>
                   <thead><tr>
                     <th style={{ ...DJ.inlineTh, width: 72 }}>Preview</th>
@@ -1191,88 +1172,61 @@ const ProductForm = ({ item, onBack, onSaved, toast }) => {
    MODAL GENÉRICO
    ═══════════════════════════════════════════════════════════ */
 const Modal = ({ section, item, onClose, onSaved, toast }) => {
+  useEscape(onClose);
   const isEdit = !!item;
-  const empty = Object.fromEntries(section.fields.map((f) => [f.name, ""]));
-  const [form, setForm] = useState(isEdit ? { ...item } : empty);
-  const [files, setFiles] = useState({});
+  const empty = Object.fromEntries(section.fields.map((f) => [f.name, f.type === "checkbox" ? (f.default ?? false) : ""]));
+  const [form, setForm] = useState(isEdit ? { ...empty, ...item } : empty);
   const [saving, setSaving] = useState(false);
 
-  const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const handleFile = (e) => setFiles((p) => ({ ...p, [e.target.name]: e.target.files[0] }));
+  const handleChange = (e) => {
+    const { name, type, value, checked } = e.target;
+    setForm((p) => ({ ...p, [name]: type === "checkbox" ? checked : value }));
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); setSaving(true);
+    e.preventDefault();
+    setSaving(true);
     try {
       const pk = getItemPk(section, item);
       const url = isEdit ? `${section.endpoint}${pk}/` : section.endpoint;
-      let body, extraHeaders = {};
-      if (section.isFileUpload) {
-        const fd = new FormData();
-        Object.entries(form).forEach(([k, v]) => { if (v !== "" && v !== null && v !== undefined) fd.append(k, v); });
-        Object.entries(files).forEach(([k, v]) => { if (v) fd.append(k === "imagen" ? "imagen_file" : k, v); });
-        body = fd;
-      } else {
-        const payload = { ...form };
-        if (!payload.contrasena) delete payload.contrasena;
-        body = JSON.stringify(payload);
-        extraHeaders = { "Content-Type": "application/json" };
-      }
-      const res = await apiFetch(url, { method: isEdit ? "PATCH" : "POST", headers: extraHeaders, body });
-      const data = await res.json();
-      if (!res.ok) {
-        toast(typeof data === "object" ? Object.values(data).flat().join(" · ") : "Error al guardar.", "error");
-        return;
-      }
-      toast(isEdit ? "Registro actualizado." : "Registro creado.", "success");
+      const payload = Object.fromEntries(section.fields.map((f) => [f.name, form[f.name]]));
+      if (!payload.contrasena) delete payload.contrasena;
+      const res = await apiFetch(url, { method: isEdit ? "PATCH" : "POST", body: JSON.stringify(payload) });
+      if (!res.ok) { toast(await errorMsg(res, "Error al guardar."), "error"); return; }
+      toast(isEdit ? "Cambios guardados." : "Registro creado.", "success");
       onSaved();
-    } catch { toast("No se pudo conectar.", "error"); }
+    } catch { toast("No se pudo conectar con el servidor.", "error"); }
     finally { setSaving(false); }
   };
 
   return (
     <div className="pa-overlay" onClick={onClose}>
-      <div className="pa-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="pa-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div className="pa-modal-header">
-          <h3>{isEdit ? "Editar" : "Añadir"} {section.label}</h3>
-          <button className="pa-modal-close" onClick={onClose}>✕</button>
+          <h3>{isEdit ? "Editar" : "Añadir"} {section.singular || section.label}</h3>
+          <button className="pa-modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
         <form className="pa-modal-form" onSubmit={handleSubmit}>
           {section.fields.map((f) => {
-            if (isEdit && f.readOnlyOnEdit) return (
-              <label key={f.name} className="pa-field">
+            const requerido = !!f.required && !(isEdit && f.optionalOnEdit);
+            if (f.type === "checkbox") return (
+              <label key={f.name} className="pa-check">
+                <input type="checkbox" name={f.name} checked={!!form[f.name]} onChange={handleChange} />
                 <span>{f.label}</span>
-                <input name={f.name} type={f.type} value={form[f.name] || ""} disabled style={{ opacity: 0.5, cursor: "not-allowed" }} />
+                {f.help && <small>{f.help}</small>}
               </label>
             );
             return (
               <label key={f.name} className="pa-field">
-                <span>{f.label}{f.required && !isEdit ? " *" : f.required && isEdit && !f.optionalOnEdit ? " *" : ""}</span>
+                <span>{f.label}{requerido ? " *" : ""}</span>
                 {f.type === "textarea" ? (
-                  <textarea name={f.name} value={form[f.name] || ""} onChange={handleChange} required={!!f.required && !(isEdit && f.optionalOnEdit)} />
-                ) : f.type === "file" ? (
-                  <div>
-                    {item?.[f.imgUrlField || f.name] && (
-                      <div style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
-                        <Thumb src={buildCloudinaryUrl(item[f.imgUrlField || f.name])} size={64} radius={8} />
-                        <span style={{ fontSize: 11, color: "#4a4f5e", fontFamily: "'DM Mono', monospace" }}>Imagen actual</span>
-                      </div>
-                    )}
-                    <input name={f.name} type="file" accept="image/*" onChange={handleFile} style={{ color: "#8a8f9e", fontSize: 13 }} />
-                    {files[f.name] && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-                        <Thumb src={URL.createObjectURL(files[f.name])} size={56} radius={8} />
-                        <span style={{ fontSize: 11, color: "#4caf7d", fontFamily: "'DM Mono', monospace" }}>✓ {files[f.name].name}</span>
-                      </div>
-                    )}
-                  </div>
+                  <textarea name={f.name} value={form[f.name] || ""} onChange={handleChange} required={requerido} />
                 ) : (
-                  <input
-                    name={f.name} type={f.type} value={form[f.name] || ""}
-                    onChange={handleChange}
-                    required={!!f.required && !(isEdit && f.optionalOnEdit)}
-                    placeholder={isEdit && f.optionalOnEdit ? "Dejar en blanco para no cambiar" : ""}
-                  />
+                  <input name={f.name} type={f.type} value={form[f.name] || ""} onChange={handleChange}
+                    required={requerido} disabled={isEdit && f.readOnlyOnEdit}
+                    placeholder={isEdit && f.optionalOnEdit ? "Déjala en blanco para no cambiarla" : f.placeholder || ""} />
                 )}
+                {f.help && <small className="pa-help">{f.help}</small>}
               </label>
             );
           })}
@@ -1287,37 +1241,55 @@ const Modal = ({ section, item, onClose, onSaved, toast }) => {
 };
 
 /* ─── Confirm ────────────────────────────────────────────── */
-const Confirm = ({ onConfirm, onCancel }) => (
-  <div className="pa-overlay" onClick={onCancel}>
-    <div className="pa-confirm" onClick={(e) => e.stopPropagation()}>
-      <div className="pa-confirm-icon">⚠</div>
-      <p>¿Eliminar este registro?<br /><small>Esta acción no se puede deshacer.</small></p>
-      <div className="pa-modal-actions">
-        <button className="pa-btn pa-btn--ghost" onClick={onCancel}>Cancelar</button>
-        <button className="pa-btn pa-btn--danger" onClick={onConfirm}>Eliminar</button>
+const Confirm = ({ titulo = "¿Eliminar este registro?", mensaje = "Esta acción no se puede deshacer.", textoBoton = "Eliminar", onConfirm, onCancel }) => {
+  useEscape(onCancel);
+  const [working, setWorking] = useState(false);
+  const confirmar = async () => {
+    setWorking(true);
+    try { await onConfirm(); } finally { setWorking(false); }
+  };
+  return (
+    <div className="pa-overlay" onClick={onCancel}>
+      <div className="pa-confirm" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="pa-confirm-icon">⚠</div>
+        <p>{titulo}<br /><small>{mensaje}</small></p>
+        <div className="pa-modal-actions">
+          <button className="pa-btn pa-btn--ghost" onClick={onCancel} disabled={working}>Volver</button>
+          <button className="pa-btn pa-btn--danger" onClick={confirmar} disabled={working}>{working ? "Procesando…" : textoBoton}</button>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 /* ═══════════════════════════════════════════════════════════
    CITA SECTION
    ═══════════════════════════════════════════════════════════ */
-const CitaSection = ({ section, toast }) => {
+const ESTADOS_CITA = [
+  { value: "pendiente", label: "Pendiente" },
+  { value: "confirmada", label: "Confirmada" },
+  { value: "completada", label: "Completada" },
+  { value: "cancelada", label: "Cancelada" },
+];
+const VISTAS_CITA = [
+  { value: "proximas", label: "Próximas" },
+  { value: "pasadas", label: "Pasadas" },
+  { value: "todas", label: "Todas" },
+];
+
+const CitaSection = ({ section, toast, onDataChange }) => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
+  const [vista, setVista] = useState("proximas");
+  const [filtroEstado, setFiltroEstado] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [updatingEstado, setUpdatingEstado] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    try {
-      const res = await apiFetch(section.endpoint);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setRows(Array.isArray(data) ? data : (data.results ?? []));
-    } catch { toast("Error al cargar Citas", "error"); }
+    try { setRows(await fetchList(section.endpoint)); }
+    catch { toast("Error al cargar las citas.", "error"); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line
@@ -1325,9 +1297,11 @@ const CitaSection = ({ section, toast }) => {
   const handleDelete = async (id) => {
     try {
       const res = await apiFetch(`${section.endpoint}${id}/`, { method: "DELETE" });
-      if (res.status !== 204 && !res.ok) throw new Error();
-      toast("Cita eliminada.", "success"); load();
-    } catch { toast("No se pudo eliminar.", "error"); }
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo eliminar la cita."));
+      toast("Cita eliminada.", "success");
+      setRows((prev) => prev.filter((r) => r.id !== id));
+      onDataChange?.();
+    } catch (e) { toast(e.message, "error"); }
     setConfirmDelete(null);
   };
 
@@ -1335,87 +1309,113 @@ const CitaSection = ({ section, toast }) => {
     setUpdatingEstado(id);
     try {
       const res = await apiFetch(`${section.endpoint}${id}/`, { method: "PATCH", body: JSON.stringify({ estado: nuevoEstado }) });
-      if (!res.ok) throw new Error();
-      toast(`Estado actualizado a "${nuevoEstado}".`, "success");
-      setRows((prev) => prev.map((r) => r.id === id ? { ...r, estado: nuevoEstado } : r));
-    } catch { toast("No se pudo actualizar el estado.", "error"); }
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo actualizar el estado."));
+      toast(`Cita marcada como ${ESTADOS_CITA.find((e) => e.value === nuevoEstado)?.label.toLowerCase()}.`, "success");
+      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, estado: nuevoEstado } : r)));
+      onDataChange?.();
+    } catch (e) { toast(e.message, "error"); }
     finally { setUpdatingEstado(null); }
   };
 
-  const abrirWhatsApp = (row) => {
-    const tel = `57${row.telefono?.replace(/\D/g, "")}`;
-    const fecha = row.fecha ? new Date(row.fecha + "T00:00:00").toLocaleDateString("es-CO", { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : "";
-    const hora = row.hora ? row.hora.slice(0, 5) : "";
-    const msg = encodeURIComponent(`Hola ${row.nombre}, te contactamos de *Mestizo Mobiliario* para confirmar tu cita programada para el *${fecha}* a las *${hora}*. ¿Puedes confirmarnos tu asistencia?`);
-    window.open(`https://wa.me/${tel}?text=${msg}`, "_blank");
+  const whatsappCita = (row) => {
+    const fecha = formatFecha(row.fecha, { weekday: "long", day: "numeric", month: "long" });
+    const hora = row.hora ? String(row.hora).slice(0, 5) : "";
+    abrirWhatsApp(row.telefono, `Hola ${row.nombre}, te contactamos de *Mestizo Mobiliario* para confirmar tu cita del *${fecha}* a las *${hora}*. ¿Nos confirmas tu asistencia?`);
   };
 
-  const filtered = rows.filter((r) => {
-    if (!busqueda) return true;
-    const q = busqueda.toLowerCase();
-    return ["identificacion", "nombre", "primerApellido", "correo", "fecha"].some((col) => String(r[col] ?? "").toLowerCase().includes(q));
-  });
+  const hoy = hoyISO();
+  const q = busqueda.trim().toLowerCase();
+  const enVista = rows
+    .filter((r) => vista === "todas" || (vista === "proximas" ? r.fecha >= hoy : r.fecha < hoy))
+    .filter((r) => !q || ["identificacion", "nombre", "primerApellido", "correo", "telefono", "descripcion"]
+      .some((c) => String(r[c] ?? "").toLowerCase().includes(q)));
+  const filtered = enVista
+    .filter((r) => !filtroEstado || (r.estado || "pendiente") === filtroEstado)
+    .sort((a, b) => {
+      const ka = `${a.fecha}T${a.hora}`, kb = `${b.fecha}T${b.hora}`;
+      return vista === "proximas" ? ka.localeCompare(kb) : kb.localeCompare(ka);
+    });
 
   return (
     <div className="pa-section">
-      <div className="pa-section-bar">
-        <input className="pa-search" placeholder="Buscar citas…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+      <div className="pa-chips">
+        <div className="pa-segmented">
+          {VISTAS_CITA.map((v) => (
+            <button key={v.value} className={vista === v.value ? "is-active" : ""} onClick={() => setVista(v.value)}>{v.label}</button>
+          ))}
+        </div>
+        {ESTADOS_CITA.map(({ value, label }) => {
+          const meta = ESTADO_COLORS[value];
+          const active = filtroEstado === value;
+          return (
+            <button key={value} className={`pa-chip ${active ? "is-active" : ""}`}
+              onClick={() => setFiltroEstado(active ? "" : value)}
+              style={active ? { background: meta.bg, borderColor: meta.border, color: meta.color } : undefined}>
+              {label}
+              <span className="pa-chip-count">{enVista.filter((r) => (r.estado || "pendiente") === value).length}</span>
+            </button>
+          );
+        })}
       </div>
-      {!loading && <p className="pa-count">{filtered.length} registro{filtered.length !== 1 ? "s" : ""}</p>}
+
+      <div className="pa-section-bar">
+        <input className="pa-search" placeholder="Buscar por cliente, cédula, correo, teléfono o motivo…"
+          value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+      </div>
+      {!loading && <p className="pa-count">{filtered.length} cita{filtered.length !== 1 ? "s" : ""}</p>}
       {loading && <div className="pa-state"><div className="pa-spinner" /><span>Cargando…</span></div>}
-      {!loading && filtered.length === 0 && <div className="pa-state"><span className="pa-state-icon">📭</span><span>Sin citas</span></div>}
+      {!loading && filtered.length === 0 && (
+        <div className="pa-state"><span className="pa-state-icon">📅</span>
+          <span>{vista === "proximas" && !q && !filtroEstado ? "No hay citas próximas." : "Ninguna cita coincide con el filtro."}</span>
+        </div>
+      )}
       {!loading && filtered.length > 0 && (
         <div className="pa-table-wrap">
           <table className="pa-table">
             <thead><tr>
-              <th>Identificación</th><th>Nombre</th><th>Apellido</th>
-              <th>Correo</th><th>Teléfono</th><th>Fecha</th><th>Hora</th>
-              <th>Motivo</th><th>Estado</th><th>Acciones</th>
+              <th>Fecha</th><th>Cliente</th><th>Contacto</th><th>Motivo</th><th>Estado</th><th>Acciones</th>
             </tr></thead>
             <tbody>
-              {filtered.map((row) => {
-                const [y, m, d] = String(row.fecha || "").split("-");
-                return (
-                  <tr key={row.id}>
-                    <td><span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>{row.identificacion || <span className="pa-empty">—</span>}</span></td>
-                    <td>{row.nombre || <span className="pa-empty">—</span>}</td>
-                    <td>{row.primerApellido || <span className="pa-empty">—</span>}</td>
-                    <td><span style={{ fontSize: 12 }}>{row.correo || <span className="pa-empty">—</span>}</span></td>
-                    <td><span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>{row.telefono || <span className="pa-empty">—</span>}</span></td>
-                    <td><span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>{row.fecha ? `${d}/${m}/${y}` : "—"}</span></td>
-                    <td><span style={{ fontFamily: "'DM Mono', monospace", fontSize: 12 }}>{row.hora ? String(row.hora).slice(0, 5) : "—"}</span></td>
-                    <td>
-                      <span style={{ fontSize: 12.5, color: "#c8cacc", maxWidth: 200, display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={row.descripcion || ""}>
-                        {row.descripcion || <span className="pa-empty">—</span>}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <EstadoBadge estado={row.estado || "pendiente"} />
-                        <select value={row.estado || "pendiente"} disabled={updatingEstado === row.id}
-                          onChange={(e) => handleEstado(row.id, e.target.value)}
-                          style={{ background: "#1a1e25", border: "1px solid rgba(255,255,255,0.1)", color: "#8a8f9e", fontSize: 11, borderRadius: 4, padding: "3px 6px", cursor: "pointer", outline: "none", fontFamily: "'DM Mono', monospace" }}>
-                          <option value="pendiente">Pendiente</option>
-                          <option value="confirmada">Confirmada</option>
-                          <option value="cancelada">Cancelada</option>
-                        </select>
-                      </div>
-                    </td>
-                    <td className="pa-td-actions" style={{ gap: 6 }}>
+              {filtered.map((row) => (
+                <tr key={row.id} className={row.fecha === hoy ? "pa-row-today" : ""}>
+                  <td>
+                    <div className="pa-cell-main">
+                      {formatFecha(row.fecha, { weekday: "short", day: "2-digit", month: "short" })}
+                      {row.fecha === hoy && <span className="pa-tag pa-tag--today">Hoy</span>}
+                    </div>
+                    <div className="pa-cell-sub pa-mono">{row.hora ? String(row.hora).slice(0, 5) : "—"}</div>
+                  </td>
+                  <td>
+                    <div className="pa-cell-main">{`${row.nombre || ""} ${row.primerApellido || ""}`.trim() || "—"}</div>
+                    <div className="pa-cell-sub pa-mono">{row.identificacion}</div>
+                  </td>
+                  <td>
+                    <div className="pa-cell-main" style={{ fontSize: 12.5 }}>{row.correo || "—"}</div>
+                    <div className="pa-cell-sub pa-mono">{row.telefono}</div>
+                  </td>
+                  <td><span className="pa-truncate" title={row.descripcion || ""}>{row.descripcion || <span className="pa-empty">—</span>}</span></td>
+                  <td>
+                    <EstadoSelect value={row.estado || "pendiente"} opciones={ESTADOS_CITA} meta={ESTADO_COLORS}
+                      disabled={updatingEstado === row.id} onChange={(v) => handleEstado(row.id, v)} />
+                  </td>
+                  <td>
+                    <div className="pa-td-actions">
                       {row.telefono && (
-                        <button className="pa-action" title={`WhatsApp a ${row.nombre}`} onClick={() => abrirWhatsApp(row)}
-                          style={{ background: "rgba(37,211,102,0.1)", border: "1px solid rgba(37,211,102,0.3)", color: "#25d366", fontSize: 15 }}>💬</button>
+                        <button className="pa-action pa-action--whatsapp" title={`WhatsApp a ${row.nombre}`} onClick={() => whatsappCita(row)}>💬</button>
                       )}
                       <button className="pa-action pa-action--del" title="Eliminar" onClick={() => setConfirmDelete(row.id)}>🗑</button>
-                    </td>
-                  </tr>
-                );
-              })}
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       )}
-      {confirmDelete !== null && <Confirm onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />}
+      {confirmDelete !== null && (
+        <Confirm titulo="¿Eliminar esta cita?" mensaje="Si el cliente no asistirá, puedes marcarla como Cancelada en lugar de borrarla."
+          onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+      )}
     </div>
   );
 };
@@ -1423,22 +1423,25 @@ const CitaSection = ({ section, toast }) => {
 /* ═══════════════════════════════════════════════════════════
    PRODUCT SECTION
    ═══════════════════════════════════════════════════════════ */
+const StockBadge = ({ stock }) => {
+  const n = Number(stock) || 0;
+  const cls = n <= 0 ? "pa-stock pa-stock--out" : n <= 3 ? "pa-stock pa-stock--low" : "pa-stock";
+  return <span className={cls}>{n <= 0 ? "Agotado" : `${n} und.`}</span>;
+};
+
 const ProductSection = ({ section, toast }) => {
   const [view, setView] = useState("list");
   const [editItem, setEditItem] = useState(null);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const load = async () => {
     setLoading(true);
-    try {
-      const res = await apiFetch(section.endpoint);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setRows(Array.isArray(data) ? data : (data.results ?? []));
-    } catch { toast("Error al cargar Productos", "error"); }
+    try { setRows(await fetchList(section.endpoint)); }
+    catch { toast("Error al cargar los productos.", "error"); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, []); // eslint-disable-line
@@ -1446,49 +1449,75 @@ const ProductSection = ({ section, toast }) => {
   const handleDelete = async (id) => {
     try {
       const res = await apiFetch(`${section.endpoint}${id}/`, { method: "DELETE" });
-      if (res.status !== 204 && !res.ok) throw new Error();
-      toast("Registro eliminado.", "success"); load();
-    } catch { toast("No se pudo eliminar.", "error"); }
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo eliminar el producto."));
+      toast("Producto eliminado.", "success");
+      setRows((prev) => prev.filter((r) => r.id !== id));
+    } catch (e) { toast(e.message, "error", 7000); }
     setConfirmDelete(null);
   };
-
-  const filtered = rows.filter((r) => {
-    if (!busqueda) return true;
-    const q = busqueda.toLowerCase();
-    return section.columns.some((col) => String(r[col] ?? "").toLowerCase().includes(q));
-  });
 
   if (view === "form") {
     return <ProductForm item={editItem} onBack={() => { setView("list"); setEditItem(null); }} onSaved={() => load()} toast={toast} />;
   }
 
+  const categorias = [...new Set(rows.map((r) => r.categoria_nombre).filter(Boolean))].sort();
+  const q = busqueda.trim().toLowerCase();
+  const filtered = rows
+    .filter((r) => !filtroCategoria || r.categoria_nombre === filtroCategoria)
+    .filter((r) => !q || ["nombre", "codigo", "categoria_nombre", "material"].some((c) => String(r[c] ?? "").toLowerCase().includes(q)));
+  const agotados = rows.filter((r) => (Number(r.stock) || 0) <= 0).length;
+
   return (
     <div className="pa-section">
       <div className="pa-section-bar">
-        <input className="pa-search" placeholder="Buscar en Productos…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-        <button className="pa-btn pa-btn--primary" onClick={() => { setEditItem(null); setView("form"); }}>+ Añadir Producto</button>
+        <input className="pa-search" placeholder="Buscar por nombre, código, categoría o material…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <select className="pa-select" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)}>
+          <option value="">Todas las categorías</option>
+          {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <button className="pa-btn pa-btn--primary" onClick={() => { setEditItem(null); setView("form"); }}>+ Añadir producto</button>
       </div>
-      {!loading && <p className="pa-count">{filtered.length} registro{filtered.length !== 1 ? "s" : ""}</p>}
+      {!loading && (
+        <p className="pa-count">
+          {filtered.length} producto{filtered.length !== 1 ? "s" : ""}
+          {agotados > 0 && <> · <span className="pa-warn">{agotados} agotado{agotados !== 1 ? "s" : ""}</span></>}
+        </p>
+      )}
       {loading && <div className="pa-state"><div className="pa-spinner" /><span>Cargando…</span></div>}
-      {!loading && filtered.length === 0 && <div className="pa-state"><span className="pa-state-icon">📭</span><span>Sin registros</span></div>}
+      {!loading && filtered.length === 0 && <div className="pa-state"><span className="pa-state-icon">🪑</span><span>{rows.length ? "Ningún producto coincide con el filtro." : "Aún no hay productos."}</span></div>}
       {!loading && filtered.length > 0 && (
         <div className="pa-table-wrap">
           <table className="pa-table">
             <thead><tr>
-              <th style={{ width: 64 }}>Imagen</th>
-              {section.columnLabels.map((l) => <th key={l}>{l}</th>)}
-              <th>Acciones</th>
+              <th style={{ width: 64 }}>Imagen</th><th>Producto</th><th>Categoría</th>
+              <th className="num">Precio</th><th>Stock</th><th>Extras</th><th>Acciones</th>
             </tr></thead>
             <tbody>
-              {filtered.map((row, i) => {
-                const firstImg = row.colores?.[0]?.imagenes?.find((img) => img.imagen)?.imagen ?? null;
+              {filtered.map((row) => {
+                const firstImg = row.colores?.flatMap((c) => c.imagenes || []).find((img) => img.imagen)?.imagen ?? null;
+                const nColores = row.colores?.length || 0;
                 return (
-                  <tr key={row.id ?? i}>
+                  <tr key={row.id} className="pa-row-click" onClick={() => { setEditItem(row); setView("form"); }}>
                     <td style={{ padding: "8px 12px" }}><Thumb src={firstImg} size={44} radius={6} /></td>
-                    {section.columns.map((col) => <td key={col}>{row[col] ?? <span className="pa-empty">—</span>}</td>)}
-                    <td className="pa-td-actions">
-                      <button className="pa-action pa-action--edit" title="Editar" onClick={() => { setEditItem(row); setView("form"); }}>✏</button>
-                      <button className="pa-action pa-action--del" title="Eliminar" onClick={() => setConfirmDelete(row.id)}>🗑</button>
+                    <td>
+                      <div className="pa-cell-main">{row.nombre}</div>
+                      {row.codigo && <div className="pa-cell-sub pa-mono">{row.codigo}</div>}
+                    </td>
+                    <td>{row.categoria_nombre || <span className="pa-empty">—</span>}</td>
+                    <td className="num pa-mono">{formatCOP(row.precio)}</td>
+                    <td><StockBadge stock={row.stock} /></td>
+                    <td>
+                      <div className="pa-tags">
+                        <span className="pa-tag">{nColores} color{nColores !== 1 ? "es" : ""}</span>
+                        {row.modelo_glb && <span className="pa-tag pa-tag--ok">3D</span>}
+                        {!firstImg && <span className="pa-tag pa-tag--warn">Sin foto</span>}
+                      </div>
+                    </td>
+                    <td onClick={(e) => e.stopPropagation()}>
+                      <div className="pa-td-actions">
+                        <button className="pa-action pa-action--edit" title="Editar" onClick={() => { setEditItem(row); setView("form"); }}>✏</button>
+                        <button className="pa-action pa-action--del" title="Eliminar" onClick={() => setConfirmDelete(row)}>🗑</button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1497,29 +1526,34 @@ const ProductSection = ({ section, toast }) => {
           </table>
         </div>
       )}
-      {confirmDelete !== null && <Confirm onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />}
+      {confirmDelete && (
+        <Confirm titulo={`¿Eliminar "${confirmDelete.nombre}"?`}
+          mensaje="Si ya se vendió no se podrá eliminar; en ese caso pon su stock en 0 para ocultarlo."
+          onConfirm={() => handleDelete(confirmDelete.id)} onCancel={() => setConfirmDelete(null)} />
+      )}
     </div>
   );
 };
 
 /* ═══════════════════════════════════════════════════════════
-   SECTION TABLE GENÉRICA
+   SECTION TABLE GENÉRICA (categorías, usuarios)
    ═══════════════════════════════════════════════════════════ */
+const usuarioActual = () => {
+  try { return JSON.parse(localStorage.getItem("auth_user") || "{}"); } catch { return {}; }
+};
+
 const SectionTable = ({ section, toast }) => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busqueda, setBusqueda] = useState("");
   const [modal, setModal] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const yo = usuarioActual();
 
   const load = async () => {
     setLoading(true);
-    try {
-      const res = await apiFetch(section.endpoint);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setRows(Array.isArray(data) ? data : (data.results ?? []));
-    } catch { toast("Error al cargar " + section.label, "error"); }
+    try { setRows(await fetchList(section.endpoint)); }
+    catch { toast(`Error al cargar ${section.label.toLowerCase()}.`, "error"); }
     finally { setLoading(false); }
   };
   useEffect(() => { load(); }, [section.key]); // eslint-disable-line
@@ -1528,91 +1562,196 @@ const SectionTable = ({ section, toast }) => {
     const pk = getItemPk(section, item);
     try {
       const res = await apiFetch(`${section.endpoint}${pk}/`, { method: "DELETE" });
-      if (res.status !== 204 && !res.ok) throw new Error();
-      toast("Registro eliminado.", "success"); load();
-    } catch { toast("No se pudo eliminar.", "error"); }
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo eliminar."));
+      toast("Registro eliminado.", "success");
+      load();
+    } catch (e) { toast(e.message, "error"); }
     setConfirmDelete(null);
   };
 
-  const filtered = rows.filter((r) => {
-    if (!busqueda) return true;
-    const q = busqueda.toLowerCase();
-    return section.columns.some((col) => String(r[col] ?? "").toLowerCase().includes(q));
-  });
+  const q = busqueda.trim().toLowerCase();
+  const filtered = rows.filter((r) => !q || section.columns.some((col) => String(r[col] ?? "").toLowerCase().includes(q)));
 
   const formatCell = (row, col) => {
     const val = row[col];
+    if (col === "is_staff") return row.is_staff || row.is_superuser ? <span className="pa-tag pa-tag--accent">Admin</span> : <span className="pa-tag">Cliente</span>;
+    if (col === "is_active") return val ? <span className="pa-tag pa-tag--ok">Activa</span> : <span className="pa-tag pa-tag--warn">Desactivada</span>;
     if (val === null || val === undefined || val === "") return <span className="pa-empty">—</span>;
-    if (col === "fecha") { const [y, m, d] = String(val).split("-"); return `${d}/${m}/${y}`; }
-    if (col === "hora") return String(val).slice(0, 5);
-    if (col === "imagen") return (
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <Thumb src={buildCloudinaryUrl(val)} size={44} radius={6} />
-        <a href={buildCloudinaryUrl(val)} target="_blank" rel="noreferrer" style={{ color: "#5b9cf6", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>Ver ↗</a>
-      </div>
-    );
-    if (col === "codigo_hex") return (
-      <span className="pa-color-cell">
-        <span className="pa-color-swatch" style={{ background: val }} />{val}
-      </span>
-    );
     return String(val);
   };
+
+  const esUsuarios = section.key === "usuarios";
 
   return (
     <div className="pa-section">
       <div className="pa-section-bar">
-        <input className="pa-search" placeholder={`Buscar en ${section.label}…`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
-        <button className="pa-btn pa-btn--primary" onClick={() => setModal("create")}>+ Añadir {section.label}</button>
+        <input className="pa-search" placeholder={`Buscar en ${section.label.toLowerCase()}…`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <button className="pa-btn pa-btn--primary" onClick={() => setModal("create")}>+ Añadir {section.singular || section.label}</button>
       </div>
       {!loading && <p className="pa-count">{filtered.length} registro{filtered.length !== 1 ? "s" : ""}</p>}
       {loading && <div className="pa-state"><div className="pa-spinner" /><span>Cargando…</span></div>}
-      {!loading && filtered.length === 0 && <div className="pa-state"><span className="pa-state-icon">📭</span><span>Sin registros</span></div>}
+      {!loading && filtered.length === 0 && <div className="pa-state"><span className="pa-state-icon">📭</span><span>{rows.length ? "Ningún registro coincide con la búsqueda." : "Sin registros."}</span></div>}
       {!loading && filtered.length > 0 && (
         <div className="pa-table-wrap">
           <table className="pa-table">
             <thead><tr>
-              {section.key === "colores" && <th style={{ width: 64 }}>Vista previa</th>}
               {section.columnLabels.map((l) => <th key={l}>{l}</th>)}
               <th>Acciones</th>
             </tr></thead>
             <tbody>
-              {filtered.map((row, i) => (
-                <tr key={getItemPk(section, row) ?? i}>
-                  {section.key === "colores" && (
-                    <td style={{ padding: "8px 12px" }}><Thumb src={buildCloudinaryUrl(row.imagen_url)} size={44} radius={6} /></td>
-                  )}
-                  {section.columns.map((col) => <td key={col}>{formatCell(row, col)}</td>)}
-                  <td className="pa-td-actions">
-                    <button className="pa-action pa-action--edit" onClick={() => setModal(row)} title="Editar">✏</button>
-                    <button className="pa-action pa-action--del" onClick={() => setConfirmDelete(row)} title="Eliminar">🗑</button>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((row, i) => {
+                const esYo = esUsuarios && String(row.identificacion) === String(yo.identificacion);
+                return (
+                  <tr key={getItemPk(section, row) ?? i}>
+                    {section.columns.map((col) => <td key={col}>{formatCell(row, col)}</td>)}
+                    <td>
+                      <div className="pa-td-actions">
+                        <button className="pa-action pa-action--edit" onClick={() => setModal(row)} title="Editar">✏</button>
+                        {!esYo && <button className="pa-action pa-action--del" onClick={() => setConfirmDelete(row)} title="Eliminar">🗑</button>}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
       {modal && <Modal section={section} item={modal === "create" ? null : modal} onClose={() => setModal(null)} onSaved={() => { setModal(null); load(); }} toast={toast} />}
-      {confirmDelete !== null && <Confirm onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />}
+      {confirmDelete !== null && (
+        <Confirm
+          titulo={esUsuarios ? `¿Eliminar a ${confirmDelete.nombre} ${confirmDelete.primerApellido || ""}?` : "¿Eliminar este registro?"}
+          mensaje={esUsuarios
+            ? "También se borrarán sus pedidos y citas. Si solo quieres bloquear su acceso, edítalo y desmarca «Cuenta activa»."
+            : "Esta acción no se puede deshacer."}
+          onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+      )}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
+   RESUMEN (inicio del panel)
+   ═══════════════════════════════════════════════════════════ */
+const POR_ATENDER = ["pendiente", "confirmado", "en_preparacion"];
+
+const ResumenSection = ({ toast, irA }) => {
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    Promise.all([
+      fetchList(`${BASE}/pedidos/lista/`),
+      fetchList(`${BASE}/citas/lista/`),
+      fetchList(`${BASE}/productos/`),
+    ])
+      .then(([pedidos, citas, productos]) => setData({ pedidos, citas, productos }))
+      .catch(() => { toast("No se pudo cargar el resumen.", "error"); setData({ pedidos: [], citas: [], productos: [] }); });
+  }, []); // eslint-disable-line
+
+  if (!data) return <div className="pa-state"><div className="pa-spinner" /><span>Cargando resumen…</span></div>;
+
+  const { pedidos, citas, productos } = data;
+  const hoy = hoyISO();
+  const mes = hoy.slice(0, 7);
+  const delMes = pedidos.filter((p) => p.estado !== "cancelado" && String(p.fecha).slice(0, 7) === mes);
+  const ventasMes = delMes.reduce((s, p) => s + Number(p.total || 0), 0);
+  const porAtender = pedidos.filter((p) => POR_ATENDER.includes(p.estado));
+  const pendientes = pedidos.filter((p) => p.estado === "pendiente").length;
+  const citasProx = citas
+    .filter((c) => c.fecha >= hoy && !["cancelada", "completada"].includes(c.estado))
+    .sort((a, b) => `${a.fecha}T${a.hora}`.localeCompare(`${b.fecha}T${b.hora}`));
+  const citasHoy = citasProx.filter((c) => c.fecha === hoy).length;
+  const agotados = productos.filter((p) => (Number(p.stock) || 0) <= 0);
+  const bajos = productos.filter((p) => { const n = Number(p.stock) || 0; return n > 0 && n <= 3; });
+  const nombreMes = new Date().toLocaleDateString("es-CO", { month: "long" });
+
+  const kpis = [
+    { titulo: `Ventas de ${nombreMes}`, valor: formatCOP(ventasMes), sub: `${delMes.length} pedido${delMes.length !== 1 ? "s" : ""}, sin cancelados`, ir: "pedidos" },
+    { titulo: "Pedidos por atender", valor: porAtender.length, sub: `${pendientes} pendiente${pendientes !== 1 ? "s" : ""} de confirmar`, ir: "pedidos", alerta: pendientes > 0 },
+    { titulo: "Citas próximas", valor: citasProx.length, sub: citasHoy ? `${citasHoy} para hoy` : "Ninguna para hoy", ir: "citas", alerta: citasHoy > 0 },
+    { titulo: "Productos agotados", valor: agotados.length, sub: `${bajos.length} con 3 o menos unidades`, ir: "productos", alerta: agotados.length > 0 },
+  ];
+
+  return (
+    <div className="pa-section">
+      <div className="pa-kpis">
+        {kpis.map((k) => (
+          <button key={k.titulo} className={`pa-kpi ${k.alerta ? "pa-kpi--alert" : ""}`} onClick={() => irA(k.ir)}>
+            <span className="pa-kpi-title">{k.titulo}</span>
+            <span className="pa-kpi-value">{k.valor}</span>
+            <span className="pa-kpi-sub">{k.sub}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="pa-cards">
+        <div className="pa-card">
+          <div className="pa-card-head"><h2>Últimos pedidos</h2><button className="pa-link-btn" onClick={() => irA("pedidos")}>Ver todos →</button></div>
+          {pedidos.length === 0 ? <p className="pa-muted">Aún no hay pedidos.</p> : (
+            <ul className="pa-list">
+              {pedidos.slice(0, 6).map((p) => (
+                <li key={p.id}>
+                  <div>
+                    <div className="pa-cell-main"><span className="pa-mono pa-accent">#{p.id}</span> {`${p.usuario_nombre || ""} ${p.usuario_primer_apellido || ""}`.trim()}</div>
+                    <div className="pa-cell-sub">{formatFecha(p.fecha)} · {formatCOP(p.total)}</div>
+                  </div>
+                  <EstadoPedidoBadge estado={p.estado} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="pa-card">
+          <div className="pa-card-head"><h2>Próximas citas</h2><button className="pa-link-btn" onClick={() => irA("citas")}>Ver todas →</button></div>
+          {citasProx.length === 0 ? <p className="pa-muted">No hay citas próximas.</p> : (
+            <ul className="pa-list">
+              {citasProx.slice(0, 6).map((c) => (
+                <li key={c.id}>
+                  <div>
+                    <div className="pa-cell-main">{`${c.nombre || ""} ${c.primerApellido || ""}`.trim()}</div>
+                    <div className="pa-cell-sub">
+                      {formatFecha(c.fecha, { weekday: "short", day: "2-digit", month: "short" })} · {String(c.hora || "").slice(0, 5)}
+                      {c.fecha === hoy && <span className="pa-tag pa-tag--today">Hoy</span>}
+                    </div>
+                  </div>
+                  <EstadoBadge estado={c.estado || "pendiente"} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="pa-card">
+          <div className="pa-card-head"><h2>Inventario por reponer</h2><button className="pa-link-btn" onClick={() => irA("productos")}>Ver productos →</button></div>
+          {agotados.length + bajos.length === 0 ? <p className="pa-muted">Todo el inventario está al día. 👌</p> : (
+            <ul className="pa-list">
+              {[...agotados, ...bajos].slice(0, 6).map((p) => (
+                <li key={p.id}>
+                  <div className="pa-cell-main">{p.nombre}</div>
+                  <StockBadge stock={p.stock} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
 
 /* ═══════════════════════════════════════════════════════════
    SECCIONES
+   (Colores, imágenes y planos se gestionan dentro del formulario de Productos)
    ═══════════════════════════════════════════════════════════ */
 const SECTIONS = [
+  { key: "resumen", label: "Resumen", icon: "◧", descripcion: "Lo más importante de la tienda de un vistazo", isResumen: true },
+  { key: "pedidos", label: "Pedidos", icon: "🧾", descripcion: "Cambia el estado y el cliente recibe un correo automático", endpoint: `${BASE}/pedidos/lista/`, isPedido: true },
+  { key: "citas", label: "Citas", icon: "📅", descripcion: "Solicitudes de cita del showroom", endpoint: `${BASE}/citas/lista/`, isCita: true },
+  { key: "productos", label: "Productos", icon: "🪑", descripcion: "Catálogo, colores, fotos, planos y modelos 3D", endpoint: `${BASE}/productos/`, isProducto: true },
   {
-    // ── NUEVO: Pedidos ──────────────────────────────────────
-    key: "pedidos", label: "Pedidos",
-    endpoint: `${BASE}/pedidos/lista/`,
-    estadoEndpoint: `${BASE}/pedidos/`,   // base para PATCH /<id>/estado/
-    isPedido: true, fields: [], columns: [], columnLabels: [],
-  },
-  { key: "citas", label: "Citas", endpoint: `${BASE}/citas/lista/`, isCita: true, fields: [], columns: [], columnLabels: [] },
-  {
-    key: "categorias", label: "Categorías", endpoint: `${BASE}/categorias/`,
+    key: "categorias", label: "Categorías", singular: "categoría", icon: "🏷", descripcion: "Agrupan los productos en la tienda",
+    endpoint: `${BASE}/categorias/`,
     fields: [
       { name: "nombre", label: "Nombre", type: "text", required: true },
       { name: "descripcion", label: "Descripción", type: "textarea" },
@@ -1620,40 +1759,8 @@ const SECTIONS = [
     columns: ["nombre", "descripcion"], columnLabels: ["Nombre", "Descripción"],
   },
   {
-    key: "colores", label: "Color productos", endpoint: `${BASE}/colores/`, isFileUpload: true,
-    fields: [
-      { name: "nombre", label: "Nombre del color", type: "text", required: true },
-      { name: "codigo_hex", label: "Código hex", type: "text" },
-      { name: "imagen", label: "Imagen del color", type: "file", imgUrlField: "imagen_url" },
-    ],
-    columns: ["nombre", "codigo_hex"], columnLabels: ["Nombre", "Código hex"],
-  },
-  {
-    key: "productos", label: "Productos", endpoint: `${BASE}/productos/`, isProducto: true, fields: [],
-    columns: ["nombre", "precio", "categoria_nombre", "stock"],
-    columnLabels: ["Nombre", "Precio", "Categoría", "Stock"],
-  },
-  {
-    key: "imagenes", label: "Imagen productos", endpoint: `${BASE}/imagenproducto/`,
-    fields: [
-      { name: "color", label: "Color (ID)", type: "number", required: true },
-      { name: "orden", label: "Orden", type: "number" },
-    ],
-    columns: ["id", "color", "imagen", "orden"], columnLabels: ["ID", "Color", "Imagen", "Orden"],
-  },
-  {
-    key: "dimensiones", label: "Planos técnicos", endpoint: `${BASE}/imagendimension/`, isFileUpload: true,
-    fields: [
-      { name: "producto", label: "Producto (ID)", type: "number", required: true },
-      { name: "descripcion", label: "Descripción", type: "text" },
-      { name: "orden", label: "Orden", type: "number" },
-      { name: "imagen", label: "Imagen del plano", type: "file", imgUrlField: "imagen" },
-    ],
-    columns: ["id", "producto", "descripcion", "orden", "imagen"],
-    columnLabels: ["ID", "Producto", "Descripción", "Orden", "Imagen"],
-  },
-  {
-    key: "usuarios", label: "Usuarios", endpoint: `${BASE}/usuarios/`,
+    key: "usuarios", label: "Usuarios", singular: "usuario", icon: "👤", descripcion: "Clientes registrados y administradores",
+    endpoint: `${BASE}/usuarios/`,
     fields: [
       { name: "identificacion", label: "Identificación", type: "text", required: true, readOnlyOnEdit: true },
       { name: "nombre", label: "Nombre", type: "text", required: true },
@@ -1661,10 +1768,11 @@ const SECTIONS = [
       { name: "segundoApellido", label: "Segundo apellido", type: "text" },
       { name: "correo", label: "Correo", type: "email", required: true },
       { name: "telefono", label: "Teléfono", type: "text" },
-      { name: "contrasena", label: "Contraseña", type: "password", required: true, optionalOnEdit: true },
+      { name: "contrasena", label: "Contraseña", type: "password", required: true, optionalOnEdit: true, help: "Mínimo 8 caracteres; no puede ser solo números ni muy común." },
+      { name: "is_active", label: "Cuenta activa", type: "checkbox", default: true, help: "Desmárcala para bloquear el acceso sin borrar su historial." },
     ],
-    columns: ["identificacion", "nombre", "primerApellido", "correo", "telefono"],
-    columnLabels: ["Identificación", "Nombre", "Apellido", "Correo", "Teléfono"],
+    columns: ["identificacion", "nombre", "primerApellido", "correo", "telefono", "is_staff", "is_active"],
+    columnLabels: ["Identificación", "Nombre", "Apellido", "Correo", "Teléfono", "Rol", "Cuenta"],
   },
 ];
 
@@ -1673,10 +1781,28 @@ const SECTIONS = [
    ═══════════════════════════════════════════════════════════ */
 const PanelAdmin = ({ onLogout }) => {
   const [active, setActive] = useState(SECTIONS[0].key);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [badges, setBadges] = useState({});
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { toasts, add, remove } = useToast();
   const current = SECTIONS.find((s) => s.key === active);
-  const handleNavClick = (key) => { setActive(key); setSidebarOpen(false); };
+  const yo = usuarioActual();
+
+  // Contadores del menú: pedidos pendientes y citas pendientes desde hoy
+  const cargarBadges = useCallback(async () => {
+    try {
+      const [pedidos, citas] = await Promise.all([fetchList(`${BASE}/pedidos/lista/`), fetchList(`${BASE}/citas/lista/`)]);
+      const hoy = hoyISO();
+      setBadges({
+        pedidos: pedidos.filter((p) => p.estado === "pendiente").length,
+        citas: citas.filter((c) => (c.estado || "pendiente") === "pendiente" && c.fecha >= hoy).length,
+      });
+    } catch { /* los contadores son opcionales */ }
+  }, []);
+  useEffect(() => { cargarBadges(); }, [cargarBadges, reloadKey]);
+
+  const irA = (key) => { setActive(key); setSidebarOpen(false); window.scrollTo({ top: 0 }); };
+  const props = { section: current, toast: add, onDataChange: cargarBadges };
 
   return (
     <>
@@ -1687,32 +1813,39 @@ const PanelAdmin = ({ onLogout }) => {
       <div className={`pa-sidebar-overlay ${sidebarOpen ? "is-open" : ""}`} onClick={() => setSidebarOpen(false)} />
       <div className="pa-layout">
         <aside className={`pa-sidebar ${sidebarOpen ? "is-open" : ""}`}>
-          <div className="pa-logo">Admin</div>
+          <div className="pa-logo">Mestizo · Admin</div>
+          {yo.nombre && <div className="pa-user">Hola, {yo.nombre}</div>}
           <a href="/landing" className="pa-store-link">← Ir a la tienda</a>
           <nav className="pa-nav">
             {SECTIONS.map((s) => (
-              <button key={s.key} className={`pa-nav-item ${active === s.key ? "pa-nav-item--active" : ""}`} onClick={() => handleNavClick(s.key)}>
-                {s.label}
+              <button key={s.key} className={`pa-nav-item ${active === s.key ? "pa-nav-item--active" : ""}`} onClick={() => irA(s.key)}>
+                <span className="pa-nav-icon" aria-hidden="true">{s.icon}</span>
+                <span className="pa-nav-label">{s.label}</span>
+                {badges[s.key] > 0 && <span className="pa-nav-badge" title="Pendientes">{badges[s.key]}</span>}
               </button>
             ))}
           </nav>
-          <button onClick={onLogout}
-            style={{ padding: "14px 20px", background: "transparent", border: "none", borderTop: "1px solid rgba(255,255,255,0.06)", color: "#4a4f5e", fontSize: 12.5, cursor: "pointer", textAlign: "left", fontFamily: "'DM Mono', monospace", letterSpacing: "0.04em" }}
-            onMouseEnter={(e) => e.target.style.color = "#e05454"}
-            onMouseLeave={(e) => e.target.style.color = "#4a4f5e"}
-          >
-            ⎋ Cerrar sesión
-          </button>
+          <button className="pa-logout" onClick={onLogout}>⎋ Cerrar sesión</button>
         </aside>
         <main className="pa-main">
-          <div className="pa-main-header"><h1>{current.label}</h1></div>
-          {current.isPedido
-            ? <PedidoSection key={active} section={current} toast={add} />
-            : current.isCita
-              ? <CitaSection key={active} section={current} toast={add} />
-              : current.isProducto
-                ? <ProductSection key={active} section={current} toast={add} />
-                : <SectionTable key={active} section={current} toast={add} />
+          <div className="pa-main-header">
+            <div>
+              <h1>{current.label}</h1>
+              {current.descripcion && <p className="pa-subtitle">{current.descripcion}</p>}
+            </div>
+            <button className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => setReloadKey((k) => k + 1)} title="Volver a cargar los datos">
+              ↻ Actualizar
+            </button>
+          </div>
+          {current.isResumen
+            ? <ResumenSection key={`${active}-${reloadKey}`} toast={add} irA={irA} />
+            : current.isPedido
+              ? <PedidoSection key={`${active}-${reloadKey}`} {...props} />
+              : current.isCita
+                ? <CitaSection key={`${active}-${reloadKey}`} {...props} />
+                : current.isProducto
+                  ? <ProductSection key={`${active}-${reloadKey}`} {...props} />
+                  : <SectionTable key={`${active}-${reloadKey}`} {...props} />
           }
         </main>
       </div>

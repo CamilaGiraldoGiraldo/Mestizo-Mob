@@ -27,8 +27,7 @@ class EnvioCreateView(generics.CreateAPIView):
         items = list(pedido.items.select_related("producto").all())
 
         lineas = [
-            (item.producto.nombre, item.cantidad,
-             formato_cop(item.producto.precio * item.cantidad))
+            (item.producto.nombre, item.cantidad, formato_cop(item.subtotal))
             for item in items
         ]
         filas_envio = [

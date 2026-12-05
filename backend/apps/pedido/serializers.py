@@ -7,7 +7,8 @@ class PedidoItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PedidoItem
-        fields = ['id', 'producto', 'producto_nombre', 'cantidad']
+        fields = ['id', 'producto', 'producto_nombre', 'cantidad', 'precio_unitario']
+        read_only_fields = ['precio_unitario']  # lo fija el servidor al crear el pedido
 
 
 class PedidoSerializer(serializers.ModelSerializer):
@@ -54,6 +55,7 @@ class PedidoSerializer(serializers.ModelSerializer):
         with transaction.atomic():
             pedido = Pedido.objects.create(total=total, **validated_data)
             PedidoItem.objects.bulk_create(
-                PedidoItem(pedido=pedido, **item) for item in items_data
+                PedidoItem(pedido=pedido, precio_unitario=item['producto'].precio, **item)
+                for item in items_data
             )
         return pedido

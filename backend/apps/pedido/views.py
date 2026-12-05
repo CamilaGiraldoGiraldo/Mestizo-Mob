@@ -1,7 +1,6 @@
 import hashlib
 
 from django.conf import settings
-from django.http import JsonResponse
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -106,20 +105,41 @@ def actualizar_estado_pedido(request, pk):
     return Response(PedidoSerializer(pedido).data, status=status.HTTP_200_OK)
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
 def wompi_firma(request):
-    reference = request.GET.get("reference")
-    amount    = request.GET.get("amount")
-    currency  = request.GET.get("currency", "COP")
+    """
+    Firma de integridad para el widget de Wompi.
+    El monto y la referencia salen del pedido guardado en la base de datos,
+    nunca del navegador: así nadie puede pagar menos de lo que cuesta.
+    """
+    if not settings.WOMPI_INTEGRITY_SECRET:
+        return Response(
+            {"error": "El pago en línea no está configurado."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
-    if not reference or not amount:
-        return JsonResponse({"error": "Faltan parámetros: reference y amount son requeridos"}, status=400)
+    pedido_id = request.GET.get("pedido")
+    if not pedido_id or not str(pedido_id).isdigit():
+        return Response({"error": "El parámetro 'pedido' es requerido."}, status=status.HTTP_400_BAD_REQUEST)
 
-    try:
-        amount = str(int(float(amount)))  # Wompi exige centavos enteros
-    except ValueError:
-        return JsonResponse({"error": "amount inválido"}, status=400)
+    pedido = Pedido.objects.filter(pk=pedido_id).first()
+    user = request.user
+    if not pedido or (pedido.usuario_id != user.pk and not user.is_staff):
+        return Response({"error": "Pedido no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+    if pedido.estado != "pendiente":
+        return Response({"error": "Este pedido ya no está pendiente de pago."}, status=status.HTTP_400_BAD_REQUEST)
+
+    currency  = "COP"
+    reference = f"pedido_{pedido.id}"
+    amount    = str(int((pedido.total * 100).to_integral_value()))  # Wompi exige centavos enteros
 
     cadena    = f"{reference}{amount}{currency}{settings.WOMPI_INTEGRITY_SECRET}"
     signature = hashlib.sha256(cadena.encode()).hexdigest()
 
-    return JsonResponse({"signature": signature, "amount": amount})
+    return Response({
+        "signature": signature,
+        "reference": reference,
+        "amount":    amount,
+        "currency":  currency,
+    })

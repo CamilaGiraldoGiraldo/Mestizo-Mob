@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from apps.usuario.api.views import generar_contrasena_temporal
 from apps.usuario.models import Usuario
 from core.emails import enviar_correo
+from core.throttles import CitasThrottle
 
 from .models import Cita
 from .serializers import CitaSerializer
@@ -35,6 +36,7 @@ def _limpio(data, campo):
 # ── Vista pública para crear cita desde el formulario web ─────
 class CitaCreateView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [CitasThrottle]
 
     def post(self, request):
         data = request.data
@@ -70,6 +72,14 @@ class CitaCreateView(APIView):
         try:
             with transaction.atomic():
                 usuario = Usuario.objects.filter(identificacion=identificacion).first()
+
+                # Una cédula existente solo se acepta con el correo de esa cuenta,
+                # para que nadie agende a nombre de otra persona.
+                if usuario and usuario.correo.lower() != correo:
+                    return Response(
+                        {"correo": "El correo no coincide con el registrado para esta identificación."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
                 if not usuario:
                     if Usuario.objects.filter(correo__iexact=correo).exists():
@@ -166,8 +176,16 @@ class CitaCreateView(APIView):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def buscar_usuario(request):
+    """
+    Autocompleta el formulario de citas. Por privacidad solo devuelve datos
+    si quien pregunta es el dueño de esa identificación (con sesión) o staff;
+    a un visitante anónimo nunca le revela correo ni teléfono de nadie.
+    """
     identificacion = (request.GET.get("identificacion") or "").strip()
-    if not identificacion:
+    user = request.user
+    if not identificacion or not user.is_authenticated:
+        return Response({})
+    if not (user.is_staff or user.identificacion == identificacion):
         return Response({})
 
     usuario = Usuario.objects.filter(identificacion=identificacion).first()

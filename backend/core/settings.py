@@ -11,6 +11,7 @@ import os
 import cloudinary
 import dj_database_url
 import pymysql
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -61,11 +62,14 @@ pymysql.install_as_MySQLdb()
 # ==========================
 # SEGURIDAD
 # ==========================
-SECRET_KEY = env(
-    "SECRET_KEY",
-    "django-insecure-solo-para-desarrollo-local-cambia-esto-en-produccion",
-)
 DEBUG = env_bool("DEBUG", default=not EN_RENDER)
+
+SECRET_KEY = env("SECRET_KEY")
+if not SECRET_KEY:
+    if not DEBUG:
+        # En producción nunca se arranca con una clave conocida
+        raise ImproperlyConfigured("Falta la variable de entorno SECRET_KEY.")
+    SECRET_KEY = "django-insecure-solo-para-desarrollo-local"
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", ".onrender.com"] + env_list("ALLOWED_HOSTS")
 RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
@@ -137,9 +141,15 @@ MIDDLEWARE = [
 # ==========================
 # CORS / CSRF
 # ==========================
-CORS_ALLOW_ALL_ORIGINS = True
-
 FRONTEND_URL = env("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+
+# Solo el frontend puede llamar a la API desde el navegador.
+# En desarrollo se permite todo (para probar desde el celular en la misma red).
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys(
+    ["http://localhost:3000", "http://127.0.0.1:3000", FRONTEND_URL]
+    + env_list("CORS_ALLOWED_ORIGINS")
+))
 CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
@@ -243,7 +253,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-WOMPI_INTEGRITY_SECRET = env("WOMPI_INTEGRITY_SECRET", "test_integrity_oXXEBOomillions")
+# Sin valor por defecto: si falta, el pago en línea se desactiva (no se firma con un secreto conocido)
+WOMPI_INTEGRITY_SECRET = env("WOMPI_INTEGRITY_SECRET", "")
 
 LANGUAGE_CODE = "es"
 TIME_ZONE = "America/Bogota"
@@ -286,7 +297,8 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", f"Mestizo Mobiliario <{_remitente
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # Correo que recibe los avisos de nuevas citas y pedidos
-ADMIN_NOTIFY_EMAIL = env("ADMIN_NOTIFY_EMAIL", "giraldocamila2004@gmail.com")
+# (si no se define, los avisos llegan al remitente de la tienda)
+ADMIN_NOTIFY_EMAIL = env("ADMIN_NOTIFY_EMAIL", env("EMAIL_FROM_ADDRESS", EMAIL_HOST_USER))
 
 
 # ==========================
@@ -300,6 +312,14 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "core.pagination.PaginacionOpcional",
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    # Límite de peticiones por IP en los endpoints sensibles (ver throttle_scope en las vistas)
+    "DEFAULT_THROTTLE_RATES": {
+        "login":    "10/min",
+        "registro": "5/hour",
+        "codigo":   "5/hour",
+        "resetear": "10/hour",
+        "citas":    "10/hour",
+    },
 }
 
 

@@ -52,7 +52,7 @@ const hoyISO = () => {
 // ── Main component ────────────────────────────────────────────
 const AgendarCita = ({ titulo = "Agendar cita", subtitulo }) => {
   const { toasts, addToast, removeToast } = useToast();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   const [form, setForm] = useState(FORM_VACIO);
   const [enviando, setEnviando] = useState(false);
@@ -88,14 +88,16 @@ const AgendarCita = ({ titulo = "Agendar cita", subtitulo }) => {
   const buscarUsuario = (id) => {
     clearTimeout(busquedaRef.current);
     setEncontrado(false);
-    if (!id || id.length < 5) return;
+    // El backend solo devuelve datos al dueño de la cuenta (con sesión iniciada)
+    if (!token || !id || id.length < 5) return;
     busquedaRef.current = setTimeout(async () => {
       if (ultimaBusqueda.current === id) return;
       ultimaBusqueda.current = id;
       setBuscando(true);
       try {
         const data = await fetchJSON(
-          `${API}/citas/buscar-usuario/?identificacion=${encodeURIComponent(id)}`
+          `${API}/citas/buscar-usuario/?identificacion=${encodeURIComponent(id)}`,
+          { headers: { Authorization: `Token ${token}` } }
         );
         if (data && data.nombre) {
           setForm((prev) => ({

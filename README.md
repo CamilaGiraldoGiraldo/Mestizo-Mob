@@ -42,15 +42,15 @@ npm start
 
 | Variable | Valor |
 |---|---|
-| `SECRET_KEY` | una clave larga y aleatoria |
+| `SECRET_KEY` | una clave larga y aleatoria (**obligatoria**: sin ella el servidor no arranca) |
 | `DEBUG` | `False` |
 | `DATABASE_URL` | la *Internal Database URL* de tu PostgreSQL en Render |
-| `FRONTEND_URL` | la URL del frontend, ej. `https://mestizo.onrender.com` |
+| `FRONTEND_URL` | la URL del frontend, ej. `https://mestizo.onrender.com` (**obligatoria**: es el único origen al que CORS deja llamar a la API) |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | tus credenciales de Cloudinary |
 | `BREVO_API_KEY` | ver la sección **Correos** ⬇️ |
 | `EMAIL_FROM_ADDRESS` | el remitente verificado en Brevo (ej. `mestizomob@gmail.com`) |
 | `ADMIN_NOTIFY_EMAIL` | quién recibe los avisos de citas y pedidos |
-| `WOMPI_INTEGRITY_SECRET` | secreto de integridad de Wompi |
+| `WOMPI_INTEGRITY_SECRET` | secreto de integridad de Wompi (sin él, el pago en línea se desactiva) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(opcional)* crea/actualiza el admin en cada deploy |
 
 ### Frontend (Static Site, carpeta raíz `frontend`)

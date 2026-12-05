@@ -27,3 +27,10 @@ class CitaSerializer(serializers.ModelSerializer):
             'estado',
         ]
         read_only_fields = ['usuario']
+
+    ESTADOS = ('pendiente', 'confirmada', 'completada', 'cancelada')
+
+    def validate_estado(self, value):
+        if value not in self.ESTADOS:
+            raise serializers.ValidationError(f"Estado inválido. Opciones: {', '.join(self.ESTADOS)}.")
+        return value

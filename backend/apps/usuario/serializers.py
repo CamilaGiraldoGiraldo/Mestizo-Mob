@@ -1,3 +1,5 @@
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import Usuario
@@ -6,9 +8,17 @@ from .models import Usuario
 class UsuarioSerializer(serializers.ModelSerializer):
     # El panel admin envía "contrasena": obligatoria al crear, opcional al editar
     contrasena = serializers.CharField(
-        write_only=True, required=False, allow_blank=True, min_length=6,
+        write_only=True, required=False, allow_blank=True,
         style={"input_type": "password"},
     )
+
+    def validate_contrasena(self, value):
+        if value:
+            try:
+                validate_password(value, self.instance)
+            except DjangoValidationError as e:
+                raise serializers.ValidationError(list(e.messages))
+        return value
 
     class Meta:
         model = Usuario

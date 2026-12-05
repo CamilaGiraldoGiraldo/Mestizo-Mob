@@ -1,4 +1,6 @@
-from rest_framework import viewsets, filters
+from django.db.models import ProtectedError
+from rest_framework import viewsets, filters, status
+from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from core.permissions import EsAdminOSoloLectura
 from .models import Producto, ImagenDimension
@@ -30,6 +32,16 @@ class ProductoViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
         context.update({"request": self.request})
         return context
+
+    def destroy(self, request, *args, **kwargs):
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"error": "Este producto ya aparece en pedidos y no se puede eliminar. "
+                          "Para ocultarlo de la venta, pon su stock en 0."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class ImagenDimensionViewSet(viewsets.ModelViewSet):

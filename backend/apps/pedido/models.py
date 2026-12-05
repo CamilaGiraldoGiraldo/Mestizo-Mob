@@ -25,8 +25,16 @@ class Pedido(models.Model):
 
 class PedidoItem(models.Model):
     pedido   = models.ForeignKey(Pedido, on_delete=models.CASCADE, related_name='items')
-    producto = models.ForeignKey(Producto, on_delete=models.CASCADE)
+    # PROTECT: un producto que ya se vendió no se puede borrar (se perdería el historial)
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT)
     cantidad = models.PositiveIntegerField(default=1)
+    # Precio al momento de la compra (si luego cambia el producto, el pedido no cambia)
+    precio_unitario = models.DecimalField(max_digits=10, decimal_places=0, null=True, blank=True)
+
+    @property
+    def subtotal(self):
+        precio = self.precio_unitario if self.precio_unitario is not None else self.producto.precio
+        return precio * self.cantidad
 
     def __str__(self):
         return f"{self.cantidad} x {self.producto.nombre}"

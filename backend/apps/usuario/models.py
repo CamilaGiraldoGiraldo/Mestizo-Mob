@@ -84,13 +84,21 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
 
 
 class CodigoRecuperacion(models.Model):
-    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='codigos')
-    codigo  = models.CharField(max_length=6)
-    creado  = models.DateTimeField(auto_now_add=True)
-    usado   = models.BooleanField(default=False)
+    MAX_INTENTOS = 5
+
+    usuario  = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='codigos')
+    codigo   = models.CharField(max_length=6)
+    creado   = models.DateTimeField(auto_now_add=True)
+    usado    = models.BooleanField(default=False)
+    # Intentos fallidos: al llegar a MAX_INTENTOS el código deja de servir
+    intentos = models.PositiveSmallIntegerField(default=0)
 
     def esta_vigente(self):
-        return not self.usado and timezone.now() < self.creado + timedelta(minutes=15)
+        return (
+            not self.usado
+            and self.intentos < self.MAX_INTENTOS
+            and timezone.now() < self.creado + timedelta(minutes=15)
+        )
 
     @classmethod
     def generar(cls, usuario):

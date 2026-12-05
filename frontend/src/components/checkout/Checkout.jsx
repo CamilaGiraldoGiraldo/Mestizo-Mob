@@ -234,28 +234,27 @@ export default function Checkout() {
   };
 
   // FIRMA WOMPI (el monto lo decide el servidor)
+  // El servidor devuelve { signature, reference, amount, currency } calculados del pedido guardado
   useEffect(() => {
     if (!pedidoCreado) return;
-    const reference = `pedido_${pedidoCreado.id}`;
-    const amount = Math.round(Number(pedidoCreado.total) * 100);
-    fetchJSON(`${API}/pedidos/wompi/firma/?reference=${reference}&amount=${amount}&currency=COP`)
-      .then((data) => setFirma(data.signature))
+    fetchJSON(`${API}/pedidos/wompi/firma/?pedido=${pedidoCreado.id}`, {
+      headers: { Authorization: `Token ${token}` },
+    })
+      .then((data) => setFirma(data))
       .catch(() => setErrorPago("No pudimos preparar el pago en línea. Tu pedido quedó registrado y un asesor te contactará."));
-  }, [pedidoCreado]);
+  }, [pedidoCreado]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // BOTÓN WOMPI
   useEffect(() => {
     if (!firma || !pedidoCreado) return;
-    const reference = `pedido_${pedidoCreado.id}`;
-    const amount = Math.round(Number(pedidoCreado.total) * 100);
     const script = document.createElement("script");
     script.src = "https://checkout.wompi.co/widget.js";
     script.setAttribute("data-render", "button");
     script.setAttribute("data-public-key", WOMPI_PUBLIC_KEY);
-    script.setAttribute("data-currency", "COP");
-    script.setAttribute("data-amount-in-cents", String(amount));
-    script.setAttribute("data-reference", reference);
-    script.setAttribute("data-signature:integrity", firma);
+    script.setAttribute("data-currency", firma.currency);
+    script.setAttribute("data-amount-in-cents", firma.amount);
+    script.setAttribute("data-reference", firma.reference);
+    script.setAttribute("data-signature:integrity", firma.signature);
     script.setAttribute("data-redirect-url", `${window.location.origin}/landing`);
     const container = document.getElementById("wompi-button");
     if (container) {
