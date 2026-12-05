@@ -1,6 +1,6 @@
 from rest_framework import serializers
-from cloudinary.utils import cloudinary_url
 from cloudinary.uploader import upload
+from core.cloudinary_utils import url_segura
 from .models import ColorProducto
 from apps.imagenProducto.serializer import ImagenProductoSerializer
 
@@ -26,16 +26,7 @@ class ColorSerializer(serializers.ModelSerializer):
         ]
 
     def get_imagen(self, obj):
-        if not obj.imagen:
-            return None
-        try:
-            return obj.imagen.url
-        except AttributeError:
-            raw = str(obj.imagen)
-            if raw.startswith("http"):
-                return raw
-            url, _ = cloudinary_url(raw)
-            return url
+        return url_segura(obj.imagen)
 
     def get_imagen_url(self, obj):
         return self.get_imagen(obj)

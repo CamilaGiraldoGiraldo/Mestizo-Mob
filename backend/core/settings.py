@@ -217,18 +217,20 @@ else:
 # CLOUDINARY
 # ==========================
 CLOUDINARY_STORAGE = {
-    "CLOUD_NAME": env("CLOUDINARY_CLOUD_NAME", ""),
+    # El nombre de la cuenta es público (aparece en cada URL de imagen), por eso
+    # puede tener valor por defecto: así las imágenes se ven aunque falte la variable.
+    "CLOUD_NAME": env("CLOUDINARY_CLOUD_NAME", "wcoo7bjm"),
     "API_KEY": env("CLOUDINARY_API_KEY", ""),
     "API_SECRET": env("CLOUDINARY_API_SECRET", ""),
     "SECURE": True,
 }
 
-if not DEBUG and not all(CLOUDINARY_STORAGE[k] for k in ("CLOUD_NAME", "API_KEY", "API_SECRET")):
-    # Sin esto, todo lo que tiene imágenes (productos, colores…) responde error 500
+if not DEBUG and not (CLOUDINARY_STORAGE["API_KEY"] and CLOUDINARY_STORAGE["API_SECRET"]):
+    # Las imágenes existentes se siguen viendo, pero no se podrán subir nuevas
     import sys
     print(
-        "\n*** AVISO: faltan CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET. ***\n"
-        "*** Los productos y las imágenes van a fallar con error 500. ***\n",
+        "\n*** AVISO: faltan CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET. ***\n"
+        "*** Las imágenes se ven, pero subir fotos o modelos 3D desde el panel va a fallar. ***\n",
         file=sys.stderr,
     )
 

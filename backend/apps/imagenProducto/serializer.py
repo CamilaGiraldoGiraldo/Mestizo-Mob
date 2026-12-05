@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from cloudinary.uploader import upload
-from cloudinary.utils import cloudinary_url
+from core.cloudinary_utils import url_segura
 from .models import ImagenProducto
 
 
@@ -16,16 +16,7 @@ class ImagenProductoSerializer(serializers.ModelSerializer):
         fields = ["id", "color", "imagen", "imagen_upload", "orden"]
 
     def get_imagen(self, obj):
-        if not obj.imagen:
-            return None
-        try:
-            return obj.imagen.url
-        except AttributeError:
-            raw = str(obj.imagen)
-            if raw.startswith("http"):
-                return raw
-            url, _ = cloudinary_url(raw)
-            return url
+        return url_segura(obj.imagen)
 
     def create(self, validated_data):
         imagen_file = validated_data.pop("imagen_upload", None)

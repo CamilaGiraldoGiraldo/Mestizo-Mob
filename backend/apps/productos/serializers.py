@@ -3,6 +3,7 @@ from .models import Producto, ImagenDimension
 from apps.imagenProducto.models import ImagenProducto
 from apps.colores.models import ColorProducto
 from apps.colores.serializers import ColorSerializer as BaseColorSerializer
+from core.cloudinary_utils import ArchivoSeguroField, url_segura
 
 
 # ================= ImagenProducto =================
@@ -14,10 +15,7 @@ class ImagenProductoSerializer(serializers.ModelSerializer):
         fields = ['imagen']
 
     def get_imagen(self, obj):
-        if obj.imagen:
-            request = self.context.get('request')
-            return request.build_absolute_uri(obj.imagen.url) if request else obj.imagen.url
-        return None
+        return url_segura(obj.imagen, self.context.get('request'))
 
 
 # ================= ColorSerializer =================
@@ -25,10 +23,7 @@ class ColorSerializer(BaseColorSerializer):
     imagen = serializers.SerializerMethodField()
 
     def get_imagen(self, obj):
-        if obj.imagen:
-            request = self.context.get('request')
-            return request.build_absolute_uri(obj.imagen.url) if request else obj.imagen.url
-        return None
+        return url_segura(obj.imagen, self.context.get('request'))
 
 
 # ================= ImagenDimension =================
@@ -41,10 +36,7 @@ class ImagenDimensionSerializer(serializers.ModelSerializer):
         fields = ['id', 'producto', 'imagen', 'descripcion', 'orden', 'imagen_upload']
 
     def get_imagen(self, obj):
-        if obj.imagen:
-            request = self.context.get('request')
-            return request.build_absolute_uri(obj.imagen.url) if request else obj.imagen.url
-        return None
+        return url_segura(obj.imagen, self.context.get('request'))
 
     def create(self, validated_data):
         upload = validated_data.pop('imagen_upload', None)
@@ -71,8 +63,8 @@ class ProductoSerializer(serializers.ModelSerializer):
     )
     imagenes = ImagenProductoSerializer(many=True, read_only=True)
     colores = ColorSerializer(many=True, read_only=True)
-    modelo_glb = serializers.FileField(read_only=True)
-    modelo_usdz = serializers.FileField(read_only=True)
+    modelo_glb = ArchivoSeguroField(read_only=True)
+    modelo_usdz = ArchivoSeguroField(read_only=True)
     imagenes_dimensiones = ImagenDimensionSerializer(many=True, read_only=True)
 
     class Meta:

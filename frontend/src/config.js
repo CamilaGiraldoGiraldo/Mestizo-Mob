@@ -22,7 +22,7 @@ export const WOMPI_PUBLIC_KEY =
   process.env.REACT_APP_WOMPI_PUBLIC_KEY?.trim() || "pub_test_oXXEBOomillions";
 
 export const CLOUDINARY_CLOUD =
-  process.env.REACT_APP_CLOUDINARY_CLOUD?.trim() || "de8ra2czm";
+  process.env.REACT_APP_CLOUDINARY_CLOUD?.trim() || "wcoo7bjm";
 
 // Acepta tanto arrays como respuestas paginadas de DRF ({ results: [...] })
 export const toList = (data) =>
