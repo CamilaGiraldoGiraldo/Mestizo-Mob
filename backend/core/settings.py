@@ -223,6 +223,15 @@ CLOUDINARY_STORAGE = {
     "SECURE": True,
 }
 
+if not DEBUG and not all(CLOUDINARY_STORAGE[k] for k in ("CLOUD_NAME", "API_KEY", "API_SECRET")):
+    # Sin esto, todo lo que tiene imágenes (productos, colores…) responde error 500
+    import sys
+    print(
+        "\n*** AVISO: faltan CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET. ***\n"
+        "*** Los productos y las imágenes van a fallar con error 500. ***\n",
+        file=sys.stderr,
+    )
+
 cloudinary.config(
     cloud_name=CLOUDINARY_STORAGE["CLOUD_NAME"],
     api_key=CLOUDINARY_STORAGE["API_KEY"],
