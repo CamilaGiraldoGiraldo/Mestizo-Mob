@@ -17,6 +17,7 @@ from apps.pedido.views import (
     wompi_firma,
 )
 from apps.envio.views import EnvioCreateView
+from core.admin_views import correo_view
 
 router = DefaultRouter()
 router.register(r'productos',       ProductoViewSet,        basename='producto')
@@ -40,6 +41,7 @@ urlpatterns = [
     path('api/pedidos/',                 PedidoCreateView.as_view(),    name='pedido-create'),
 
     path('api/envios/',                  EnvioCreateView.as_view(),     name='envio-create'),
+    path('api/admin/correo/',            correo_view,                   name='admin-correo'),
 
     path('api/schema/',                  SpectacularAPIView.as_view(),                      name='schema'),
     path('api/docs/swagger/',            SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

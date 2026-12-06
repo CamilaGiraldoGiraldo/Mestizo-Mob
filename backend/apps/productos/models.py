@@ -10,7 +10,7 @@ class Producto(models.Model):
         editable=False
     )
     nombre = models.CharField(max_length=150)
-    descripcion = models.TextField()
+    descripcion = models.TextField(blank=True, default="")
     precio = models.DecimalField(max_digits=10, decimal_places=0)
 
     categoria = models.ForeignKey(

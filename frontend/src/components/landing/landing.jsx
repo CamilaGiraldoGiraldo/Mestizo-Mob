@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API } from "../../config";
 import img1 from "../../assets/img4.png";
 import img2 from "../../assets/img2.jpg";
 import img3 from "../../assets/img3.png";
@@ -12,8 +13,41 @@ const WHATSAPP_NUMBER = "573014172170";
 const WHATSAPP_MSG = encodeURIComponent("Hola Mestizo, vengo de su pagina web y me gustaría obtener más información.");
 const INSTAGRAM_URL = "https://www.instagram.com/mestizo.mob?igsh=Y2VxNjFoZXU2d3Zr";
 
+// Tarjetas fijas: se usan mientras ninguna categoría esté marcada «Mostrar en el inicio» en el panel
+const CATEGORIAS_FIJAS = [
+  { label: "Sillas", img: img1, cat: "sillas" },
+  { label: "Poltronas", img: img2, cat: "poltronas" },
+  { label: "Sillas de barra", img: img3, cat: "sillas-barra" },
+  { label: "Mesas de noche", img: img4, cat: "mesas-noche" },
+  { label: "Mesas de centro", img: img5, cat: "mesas-centro" },
+  { label: "Mesas de comedor", img: img6, cat: "comedores" },
+];
+
+const normalizar = (t = "") => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+// Imagen de Cloudinary optimizada para la tarjeta (formato y calidad automáticos, 800 px)
+const optimizar = (url) => (url && url.includes("/upload/") ? url.replace("/upload/", "/upload/f_auto,q_auto,w_800/") : url);
+
 export default function Landing() {
   const navigate = useNavigate();
+  const [tarjetas, setTarjetas] = useState(CATEGORIAS_FIJAS);
+
+  // Si en el panel hay categorías marcadas para el inicio, se muestran esas con su imagen
+  useEffect(() => {
+    let activo = true;
+    fetch(`${API}/categorias/`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        const lista = (Array.isArray(data) ? data : data?.results || []).filter((c) => c.mostrar_en_inicio);
+        if (!activo || !lista.length) return;
+        setTarjetas(lista.map((c) => {
+          const fija = CATEGORIAS_FIJAS.find((f) => normalizar(f.label) === normalizar(c.nombre));
+          return { label: c.nombre, img: optimizar(c.imagen) || fija?.img || img1, cat: c.nombre };
+        }));
+      })
+      .catch(() => { /* sin conexión: se quedan las tarjetas fijas */ });
+    return () => { activo = false; };
+  }, []);
 
   const goToCategory = (categoria) => {
     navigate(`/productos?categoria=${encodeURIComponent(categoria)}`);
@@ -41,7 +75,7 @@ export default function Landing() {
     );
 
     return () => observer.disconnect();
-  }, []);
+  }, [tarjetas]);
 
   return (
     <div className="landing">
@@ -69,14 +103,7 @@ export default function Landing() {
       <section className="categories">
         <h4>Nuestras categorías</h4>
         <div className="categories-grid">
-          {[
-            { label: "Sillas", img: img1, cat: "sillas" },
-            { label: "Poltronas", img: img2, cat: "poltronas" },
-            { label: "Sillas de barra", img: img3, cat: "sillas-barra" },
-            { label: "Mesas de noche", img: img4, cat: "mesas-noche" },
-            { label: "Mesas de centro", img: img5, cat: "mesas-centro" },
-            { label: "Mesas de comedor", img: img6, cat: "comedores" },
-          ].map(({ label, img, cat }) => (
+          {tarjetas.map(({ label, img, cat }) => (
             <div
               className="category-card"
               key={cat}

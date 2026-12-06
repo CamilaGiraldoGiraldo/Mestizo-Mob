@@ -3,7 +3,7 @@ from .models import Producto, ImagenDimension
 from apps.imagenProducto.models import ImagenProducto
 from apps.colores.models import ColorProducto
 from apps.colores.serializers import ColorSerializer as BaseColorSerializer
-from core.cloudinary_utils import ArchivoSeguroField, url_segura
+from core.cloudinary_utils import ArchivoSeguroField, subir, url_segura
 
 
 # ================= ImagenProducto =================
@@ -39,20 +39,17 @@ class ImagenDimensionSerializer(serializers.ModelSerializer):
         return url_segura(obj.imagen, self.context.get('request'))
 
     def create(self, validated_data):
-        upload = validated_data.pop('imagen_upload', None)
-        instance = super().create(validated_data)
-        if upload:
-            instance.imagen = upload
-            instance.save()
-        return instance
+        archivo = validated_data.pop('imagen_upload', None)
+        if not archivo:
+            raise serializers.ValidationError({"imagen": "Selecciona la imagen del plano."})
+        validated_data['imagen'] = subir(archivo, resource_type="image", folder="planos/")
+        return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        upload = validated_data.pop('imagen_upload', None)
-        instance = super().update(instance, validated_data)
-        if upload:
-            instance.imagen = upload
-            instance.save()
-        return instance
+        archivo = validated_data.pop('imagen_upload', None)
+        if archivo:
+            validated_data['imagen'] = subir(archivo, resource_type="image", folder="planos/")
+        return super().update(instance, validated_data)
 
 
 # ================= ProductoSerializer =================
@@ -89,6 +86,19 @@ class ProductoSerializer(serializers.ModelSerializer):
             'material',
             'imagenes_dimensiones',
         ]
+        extra_kwargs = {
+            'categoria': {'error_messages': {
+                'required': 'Elige una categoría.', 'null': 'Elige una categoría.',
+                'does_not_exist': 'La categoría elegida ya no existe.',
+            }},
+            'nombre': {'error_messages': {'blank': 'El nombre es obligatorio.', 'required': 'El nombre es obligatorio.'}},
+            'precio': {'error_messages': {'invalid': 'El precio debe ser un número.', 'required': 'El precio es obligatorio.'}},
+        }
+
+    def validate_precio(self, value):
+        if value is None or value <= 0:
+            raise serializers.ValidationError('El precio debe ser mayor que cero.')
+        return value
 
     # Los modelos 3D llegan como archivos en el multipart del panel admin.
     # Se suben a Cloudinary como "raw" y se guarda el public_id.
@@ -100,15 +110,13 @@ class ProductoSerializer(serializers.ModelSerializer):
         for campo in ('modelo_glb', 'modelo_usdz'):
             archivo = request.FILES.get(campo)
             if archivo:
-                from cloudinary.uploader import upload
-                resultado = upload(
-                    archivo,
+                setattr(instance, campo, subir(
+                    archivo, campo=campo,
                     resource_type='raw',
                     folder='modelos_3d',
                     use_filename=True,
                     unique_filename=True,
-                )
-                setattr(instance, campo, resultado['public_id'])
+                ))
                 cambios = True
             elif request.data.get(f'{campo}_eliminar') in ('1', 'true', 'True'):
                 setattr(instance, campo, None)

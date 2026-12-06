@@ -1,6 +1,5 @@
 from rest_framework import serializers
-from cloudinary.uploader import upload
-from core.cloudinary_utils import url_segura
+from core.cloudinary_utils import subir, url_segura
 from .models import ColorProducto
 from apps.imagenProducto.serializer import ImagenProductoSerializer
 
@@ -35,8 +34,7 @@ class ColorSerializer(serializers.ModelSerializer):
         imagen_file = validated_data.pop("imagen_file", None)
         instance = ColorProducto(**validated_data)
         if imagen_file:
-            result = upload(imagen_file, resource_type="image", folder="colores/")
-            instance.imagen = result["public_id"]
+            instance.imagen = subir(imagen_file, resource_type="image", folder="colores/")
         instance.save()
         return instance
 
@@ -45,7 +43,6 @@ class ColorSerializer(serializers.ModelSerializer):
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         if imagen_file:
-            result = upload(imagen_file, resource_type="image", folder="colores/")
-            instance.imagen = result["public_id"]
+            instance.imagen = subir(imagen_file, resource_type="image", folder="colores/")
         instance.save()
         return instance

@@ -33,6 +33,32 @@ def url_segura(archivo, request=None, resource_type="image"):
         return None
 
 
+LIMITE_MB = 10  # límite por archivo del plan gratuito de Cloudinary
+
+
+def subir(archivo, campo="imagen", **opciones):
+    """
+    Sube un archivo a Cloudinary y devuelve su public_id.
+    Si falla, lanza un ValidationError con un mensaje claro (400) en vez de un 500.
+    """
+    from cloudinary.uploader import upload
+
+    tamano = getattr(archivo, "size", 0) or 0
+    if tamano > LIMITE_MB * 1024 * 1024:
+        raise serializers.ValidationError({
+            campo: f"El archivo «{getattr(archivo, 'name', '')}» pesa {tamano / 1024 / 1024:.1f} MB; "
+                   f"el máximo es {LIMITE_MB} MB.",
+        })
+    try:
+        return upload(archivo, **opciones)["public_id"]
+    except Exception as e:
+        logger.exception("Error subiendo %r a Cloudinary", getattr(archivo, "name", archivo))
+        texto = str(e)
+        if "api_key" in texto.lower() or "credential" in texto.lower() or "signature" in texto.lower():
+            texto = "faltan o son incorrectas las claves de Cloudinary (API Key / API Secret) en el servidor"
+        raise serializers.ValidationError({campo: f"No se pudo subir «{getattr(archivo, 'name', '')}»: {texto}."})
+
+
 class ArchivoSeguroField(serializers.FileField):
     """FileField de solo lectura que nunca rompe la respuesta (modelos 3D)."""
 

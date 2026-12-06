@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import "./PanelAdmin.css";
@@ -57,11 +57,6 @@ const buildCloudinaryUrl = (raw) => {
   if (raw.startsWith("http")) return raw;
   return `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/${raw}`;
 };
-const buildCloudinaryRawUrl = (raw) => {
-  if (!raw) return null;
-  if (raw.startsWith("http")) return raw;
-  return `https://res.cloudinary.com/${CLOUDINARY_CLOUD}/${raw}`;
-};
 
 /* ─── Thumbnail ──────────────────────────────────────────── */
 const Thumb = ({ src, size = 48, radius = 6 }) => {
@@ -73,32 +68,6 @@ const Thumb = ({ src, size = 48, radius = 6 }) => {
     </div>
   );
   return <img src={url} onError={() => setErr(true)} style={{ width: size, height: size, borderRadius: radius, objectFit: "cover", border: "1px solid var(--border)", flexShrink: 0, display: "block" }} alt="" />;
-};
-
-/* ─── Modelo3DStatus ─────────────────────────────────────── */
-const Modelo3DStatus = ({ url, label, onClear }) => {
-  if (!url) return null;
-  const fullUrl = buildCloudinaryRawUrl(url);
-  const filename = fullUrl ? fullUrl.split("/").pop().split("?")[0] : "modelo";
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(76,175,125,0.08)", border: "1px solid rgba(76,175,125,0.25)", borderRadius: 6, padding: "8px 12px", marginBottom: 8 }}>
-      <span style={{ fontSize: 20 }}>📦</span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4f7a43", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 2 }}>
-          {label} guardado
-        </div>
-        <a href={fullUrl} target="_blank" rel="noreferrer"
-          style={{ color: "#3f6b94", fontSize: 11, fontFamily: "'DM Mono', monospace", textDecoration: "none", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-          title={fullUrl}>
-          {filename} ↗
-        </a>
-      </div>
-      <button type="button" onClick={onClear} title="Quitar modelo"
-        style={{ background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#b5452b", borderRadius: 4, padding: "3px 8px", fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", whiteSpace: "nowrap", flexShrink: 0 }}>
-        ✕ quitar
-      </button>
-    </div>
-  );
 };
 
 /* ─── Badge estado citas ─────────────────────────────────── */
@@ -230,41 +199,7 @@ const abrirWhatsApp = (telefono, mensaje) => {
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`, "_blank", "noopener");
 };
 
-/* ─── Estilos DJ ─────────────────────────────────────────── */
-const DJ = {
-  page: { fontFamily: "'DM Sans', sans-serif", fontSize: 13.5, color: "var(--text-primary)" },
-  fieldRow: { display: "flex", alignItems: "flex-start", borderBottom: "1px solid var(--border)", padding: "12px 0" },
-  fieldLabel: { width: 180, minWidth: 180, fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 500, color: "var(--text-muted)", letterSpacing: "0.07em", textTransform: "uppercase", paddingTop: 8, paddingRight: 16 },
-  fieldInput: { flex: 1 },
-  input: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  textarea: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, width: "100%", boxSizing: "border-box", minHeight: 120, resize: "vertical", outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  select: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "8px 10px", fontSize: 13.5, outline: "none", borderRadius: 6, fontFamily: "'DM Sans', sans-serif" },
-  inlineHeader: { background: "var(--bg-surface)", borderLeft: "3px solid #9a6a1c", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#9a6a1c", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
-  inlineHeaderBlue: { background: "var(--bg-surface)", borderLeft: "3px solid #3f6b94", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#3f6b94", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
-  inlineHeaderGreen: { background: "var(--bg-surface)", borderLeft: "3px solid #4f7a43", padding: "8px 14px", fontSize: 11, fontWeight: 500, fontFamily: "'DM Mono', monospace", color: "#4f7a43", letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 20 },
-  inlineTable: { width: "100%", borderCollapse: "collapse" },
-  inlineTh: { background: "var(--bg-hover)", padding: "8px 10px", fontSize: 11, fontFamily: "'DM Mono', monospace", fontWeight: 500, color: "var(--text-muted)", textAlign: "left", letterSpacing: "0.06em", textTransform: "uppercase", borderBottom: "1px solid var(--border)" },
-  inlineTd: { padding: "7px 8px", borderBottom: "1px solid var(--border)", verticalAlign: "middle" },
-  inlineInput: { background: "var(--bg-surface)", border: "1px solid var(--border)", color: "var(--text-primary)", padding: "5px 8px", fontSize: 12.5, width: "100%", boxSizing: "border-box", outline: "none", borderRadius: 4, fontFamily: "'DM Sans', sans-serif" },
-  addLink: { display: "inline-block", marginTop: 8, color: "#3f6b94", fontSize: 12.5, cursor: "pointer", fontFamily: "'DM Mono', monospace", textDecoration: "underline" },
-  removeBtn: { background: "rgba(224,84,84,0.1)", border: "1px solid rgba(224,84,84,0.3)", color: "#b5452b", width: 24, height: 24, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, flexShrink: 0 },
-  saveBar: { background: "var(--bg-hover)", padding: "14px 0", display: "flex", gap: 8, flexWrap: "wrap", borderTop: "1px solid var(--border)", marginTop: 24 },
-  btnSave: { background: "#9a6a1c", color: "#fff", border: "none", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", fontWeight: 600, borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
-  btnAlt: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border-hover)", padding: "10px 20px", fontSize: 13.5, cursor: "pointer", borderRadius: 8, fontFamily: "'DM Sans', sans-serif" },
-  btnBack: { background: "transparent", color: "#3f6b94", border: "none", padding: "6px 0", fontSize: 13.5, cursor: "pointer", fontFamily: "'DM Sans', sans-serif", textDecoration: "underline" },
-};
-
 /* ─── Helpers ────────────────────────────────────────────── */
-const emptyColor = () => ({ _uid: Math.random(), nombre: "", codigo_hex: "", imagen_file: null, DELETE: false });
-const emptyImagen = (colorUid, colorId) => ({
-  _uid: Math.random(), _colorUid: colorUid, _colorId: colorId || null,
-  imagen_file: null, previewUrl: null, orden: 1, DELETE: false,
-});
-const emptyPlano = () => ({
-  _uid: Math.random(), id: null,
-  imagen_file: null, previewUrl: null,
-  descripcion: "", orden: 1, DELETE: false,
-});
 
 const getItemPk = (section, item) => {
   if (!item) return null;
@@ -577,123 +512,153 @@ const PedidoSection = ({ section, toast, onDataChange }) => {
 };
 
 /* ═══════════════════════════════════════════════════════════
-   GALERÍA DE IMÁGENES GUARDADAS
+   ARCHIVOS: optimización de fotos y zona para soltar archivos
    ═══════════════════════════════════════════════════════════ */
-const ImageGallery = ({ imagenes, onDelete }) => {
-  const visible = imagenes.filter((i) => !i.DELETE && i.url_existente);
-  if (!visible.length) return (
-    <div style={{ padding: "10px 12px", color: "var(--text-muted)", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>
-      Sin imágenes guardadas aún.
+const LIMITE_MB = 10; // límite por archivo del plan gratuito de Cloudinary
+const MB = 1024 * 1024;
+const tamanoTexto = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+// Reduce las fotos grandes (p. ej. del celular) a máx. 2000 px en WEBP: suben mucho más rápido.
+const comprimirImagen = async (file, maxLado = 2000, calidad = 0.85) => {
+  if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) return file; // GIF, SVG, HEIC: se suben tal cual
+  try {
+    const bmp = await createImageBitmap(file);
+    const escala = Math.min(1, maxLado / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * escala);
+    const h = Math.round(bmp.height * escala);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/webp", calidad));
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
+  } catch {
+    return file;
+  }
+};
+
+// Valida y optimiza una lista de fotos. Devuelve [{ file, preview }] y avisa de las descartadas.
+const prepararFotos = async (files, toast) => {
+  const listas = [];
+  for (const original of files) {
+    if (!original.type.startsWith("image/")) {
+      toast(`«${original.name}» no es una imagen.`, "error");
+      continue;
+    }
+    if (/hei[cf]/i.test(original.type) || /\.hei[cf]$/i.test(original.name)) {
+      toast(`«${original.name}» es HEIC (iPhone). Expórtala como JPG antes de subirla.`, "error", 7000);
+      continue;
+    }
+    const file = await comprimirImagen(original);
+    if (file.size > LIMITE_MB * MB) {
+      toast(`«${original.name}» pesa ${tamanoTexto(file.size)}; el máximo es ${LIMITE_MB} MB.`, "error", 7000);
+      continue;
+    }
+    listas.push({ file, preview: URL.createObjectURL(file) });
+  }
+  return listas;
+};
+
+const Dropzone = ({ onFiles, accept = "image/*", multiple = true, texto, ayuda, compacto = false }) => {
+  const [over, setOver] = useState(false);
+  const inputRef = useRef(null);
+  const abrir = () => inputRef.current && inputRef.current.click();
+  return (
+    <div
+      className={`pf-drop ${over ? "is-over" : ""} ${compacto ? "is-compact" : ""}`}
+      role="button" tabIndex={0}
+      onClick={abrir}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(); } }}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); onFiles([...e.dataTransfer.files]); }}
+    >
+      <input ref={inputRef} type="file" hidden accept={accept} multiple={multiple}
+        onChange={(e) => { onFiles([...e.target.files]); e.target.value = ""; }} />
+      <span className="pf-drop-icon" aria-hidden="true">⬆</span>
+      <span className="pf-drop-text">{texto}</span>
+      {ayuda && <small>{ayuda}</small>}
     </div>
   );
+};
+
+// Miniatura con su estado (guardada / nueva / subiendo / error)
+const FotoThumb = ({ src, estado, error, etiqueta, onMover, onQuitar, puedeIzq, puedeDer, contain = false }) => (
+  <div className={`pf-thumb pf-thumb--${estado}`} title={error || ""}>
+    <img src={src} alt="" loading="lazy" style={contain ? { objectFit: "contain", background: "#fff" } : undefined} />
+    {etiqueta && <span className="pf-thumb-tag">{etiqueta}</span>}
+    {estado === "pendiente" && <span className="pf-thumb-state">Nueva</span>}
+    {estado === "subiendo" && <span className="pf-thumb-state"><span className="pf-mini-spin" /> Subiendo</span>}
+    {estado === "error" && <span className="pf-thumb-state pf-thumb-state--error">⚠ Falló</span>}
+    <div className="pf-thumb-actions">
+      {onMover && <button type="button" disabled={!puedeIzq} onClick={() => onMover(-1)} aria-label="Mover a la izquierda">◀</button>}
+      {onMover && <button type="button" disabled={!puedeDer} onClick={() => onMover(1)} aria-label="Mover a la derecha">▶</button>}
+      <button type="button" className="danger" onClick={onQuitar} aria-label="Quitar">✕</button>
+    </div>
+  </div>
+);
+
+// Archivo de modelo 3D (GLB / USDZ)
+const ModeloSlot = ({ etiqueta, ayuda, extension, valor, onChange, toast }) => {
+  const inputRef = useRef(null);
+  const elegir = (file) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(extension)) {
+      toast(`El archivo debe ser ${extension}.`, "error");
+      return;
+    }
+    if (file.size > LIMITE_MB * MB) {
+      toast(`«${file.name}» pesa ${tamanoTexto(file.size)}; el máximo es ${LIMITE_MB} MB. Redúcelo antes de subirlo.`, "error", 8000);
+      return;
+    }
+    onChange({ ...valor, nuevo: file, quitar: false });
+  };
+  const existente = valor.existente && !valor.quitar;
   return (
-    <div style={{ padding: "12px 12px 6px" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-        {visible.map((img) => (
-          <div key={img._uid} style={{ position: "relative", flexShrink: 0 }}>
-            <a href={img.url_existente} target="_blank" rel="noreferrer"
-              style={{ display: "block", borderRadius: 8, overflow: "hidden", border: "2px solid rgba(76,175,125,0.3)" }}>
-              <img src={img.url_existente} alt={`orden ${img.orden}`}
-                style={{ width: 88, height: 88, objectFit: "cover", display: "block" }}
-                onError={(e) => { e.target.style.display = "none"; }} />
-            </a>
-            <span style={{ position: "absolute", bottom: 4, left: 4, background: "rgba(0,0,0,0.75)", color: "var(--text-primary)", fontSize: 9, fontFamily: "'DM Mono', monospace", padding: "1px 5px", borderRadius: 4 }}>
-              #{img.orden}
-            </span>
-            <button type="button" title="Eliminar imagen" onClick={() => onDelete(img._uid)}
-              style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#b5452b", border: "2px solid var(--bg-hover)", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
-              ✕
-            </button>
-          </div>
-        ))}
+    <div className="pf-model">
+      <div className="pf-model-head">
+        <strong>{etiqueta}</strong>
+        <small>{ayuda}</small>
       </div>
+      <input ref={inputRef} type="file" hidden accept={extension} onChange={(e) => { elegir(e.target.files[0]); e.target.value = ""; }} />
+      {valor.nuevo ? (
+        <div className="pf-model-file is-new">
+          <span>📦 {valor.nuevo.name} · {tamanoTexto(valor.nuevo.size)}</span>
+          <small>Se sube al guardar</small>
+          <button type="button" className="pf-link" onClick={() => onChange({ ...valor, nuevo: null })}>Quitar</button>
+        </div>
+      ) : existente ? (
+        <div className="pf-model-file">
+          <a href={valor.existente} target="_blank" rel="noreferrer">✓ Archivo guardado ↗</a>
+          <button type="button" className="pf-link" onClick={() => inputRef.current.click()}>Reemplazar</button>
+          <button type="button" className="pf-link danger" onClick={() => onChange({ ...valor, quitar: true })}>Quitar</button>
+        </div>
+      ) : (
+        <button type="button" className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => inputRef.current.click()}>
+          Elegir archivo {extension}
+        </button>
+      )}
+      {valor.quitar && valor.existente && !valor.nuevo && (
+        <small className="pf-warn-text">Se quitará al guardar. <button type="button" className="pf-link" onClick={() => onChange({ ...valor, quitar: false })}>Deshacer</button></small>
+      )}
     </div>
   );
 };
 
-/* ═══════════════════════════════════════════════════════════
-   FILA IMAGEN NUEVA
-   ═══════════════════════════════════════════════════════════ */
-const NewImageRow = ({ img, onChange, onRemove }) => {
-  const [preview, setPreview] = useState(null);
-  const handleFile = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (preview) URL.revokeObjectURL(preview);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    onChange(img._uid, "imagen_file", file);
-  };
-  useEffect(() => { return () => { if (preview) URL.revokeObjectURL(preview); }; }, [preview]);
-  return (
-    <tr>
-      <td style={{ ...DJ.inlineTd, width: 72 }}>
-        {preview ? (
-          <img src={preview} alt="preview" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6, border: "1px solid rgba(76,175,125,0.4)", display: "block" }} />
-        ) : (
-          <div style={{ width: 64, height: 64, borderRadius: 6, background: "var(--bg-surface)", border: "1px dashed var(--border-hover)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ fontSize: 22, opacity: 0.25 }}>🖼</span>
-          </div>
-        )}
-      </td>
-      <td style={DJ.inlineTd}>
-        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
-        {img.imagen_file && <span style={{ color: "#4f7a43", fontSize: 11, display: "block", marginTop: 3 }}>✓ {img.imagen_file.name}</span>}
-      </td>
-      <td style={{ ...DJ.inlineTd, width: 90 }}>
-        <input style={{ ...DJ.inlineInput, width: 60 }} type="number" value={img.orden}
-          onChange={(e) => onChange(img._uid, "orden", e.target.value)} />
-      </td>
-      <td style={{ ...DJ.inlineTd, width: 60, textAlign: "center" }}>
-        <button type="button" style={DJ.removeBtn} onClick={() => onRemove(img._uid)}>✕</button>
-      </td>
-    </tr>
-  );
-};
-
-/* ═══════════════════════════════════════════════════════════
-   FILA PLANO NUEVO
-   ═══════════════════════════════════════════════════════════ */
-const NewPlanoRow = ({ plano, onChange, onRemove }) => {
-  const [preview, setPreview] = useState(null);
-  const handleFile = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (preview) URL.revokeObjectURL(preview);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    onChange(plano._uid, "imagen_file", file);
-  };
-  useEffect(() => { return () => { if (preview) URL.revokeObjectURL(preview); }; }, [preview]);
-  return (
-    <tr>
-      <td style={{ ...DJ.inlineTd, width: 72 }}>
-        {preview ? (
-          <img src={preview} alt="preview" style={{ width: 64, height: 64, objectFit: "contain", background: "#fff", borderRadius: 6, border: "1px solid rgba(91,156,246,0.4)", display: "block" }} />
-        ) : (
-          <div style={{ width: 64, height: 64, borderRadius: 6, background: "var(--bg-surface)", border: "1px dashed var(--border-hover)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ fontSize: 22, opacity: 0.25 }}>📐</span>
-          </div>
-        )}
-      </td>
-      <td style={DJ.inlineTd}>
-        <input type="file" accept="image/*" onChange={handleFile} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
-        {plano.imagen_file && <span style={{ color: "#4f7a43", fontSize: 11, display: "block", marginTop: 3 }}>✓ {plano.imagen_file.name}</span>}
-      </td>
-      <td style={DJ.inlineTd}>
-        <input style={DJ.inlineInput} type="text" value={plano.descripcion} placeholder="Ej: Vista frontal"
-          onChange={(e) => onChange(plano._uid, "descripcion", e.target.value)} />
-      </td>
-      <td style={{ ...DJ.inlineTd, width: 72 }}>
-        <input style={{ ...DJ.inlineInput, width: 56 }} type="number" value={plano.orden}
-          onChange={(e) => onChange(plano._uid, "orden", e.target.value)} />
-      </td>
-      <td style={{ ...DJ.inlineTd, width: 48, textAlign: "center" }}>
-        <button type="button" style={DJ.removeBtn} onClick={() => onRemove(plano._uid)}>✕</button>
-      </td>
-    </tr>
-  );
-};
+const Card = ({ titulo, subtitulo, children, extra }) => (
+  <section className="pf-card">
+    <div className="pf-card-head">
+      <div>
+        <h3>{titulo}</h3>
+        {subtitulo && <p>{subtitulo}</p>}
+      </div>
+      {extra}
+    </div>
+    {children}
+  </section>
+);
 
 /* ═══════════════════════════════════════════════════════════
    LOGIN SCREEN
@@ -754,415 +719,550 @@ const LoginScreen = ({ onLogin }) => {
 /* ═══════════════════════════════════════════════════════════
    PRODUCT FORM
    ═══════════════════════════════════════════════════════════ */
-const ProductForm = ({ item, onBack, onSaved, toast }) => {
-  const isEdit = !!item;
+let _uidSeq = 0;
+const uid = () => `u${++_uidSeq}`;
+const CAMPOS_NUMERICOS = ["alto", "ancho", "profundidad", "peso"];
 
+const colorDesdeServidor = (c) => ({
+  _uid: uid(), id: c.id, nombre: c.nombre || "", codigo_hex: c.codigo_hex || "",
+  orig: { nombre: c.nombre || "", codigo_hex: c.codigo_hex || "" },
+  muestraUrl: c.imagen_url || null, muestraNueva: null, error: "",
+  fotos: [...(c.imagenes || [])]
+    .filter((img) => img.imagen)
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0))
+    .map((img) => ({ _uid: uid(), id: img.id, url: img.imagen, estado: "guardada", ordenGuardado: img.orden })),
+});
+const colorVacio = () => ({
+  _uid: uid(), id: null, nombre: "", codigo_hex: "", orig: null,
+  muestraUrl: null, muestraNueva: null, error: "", fotos: [],
+});
+
+const ProductForm = ({ item, onBack, onSaved, onNuevo, toast }) => {
+  const [productoId, setProductoId] = useState(item?.id || null);
+  const [codigo, setCodigo] = useState(item?.codigo || "");
   const [form, setForm] = useState({
     nombre: item?.nombre || "",
     descripcion: item?.descripcion || "",
-    precio: item?.precio || "",
-    categoria: item?.categoria || "",
+    precio: item?.precio != null ? String(Math.round(Number(item.precio))) : "",
+    categoria: item?.categoria ? String(item.categoria) : "",
     stock: item?.stock ?? 0,
-    alto: item?.alto || "",
-    ancho: item?.ancho || "",
-    profundidad: item?.profundidad || "",
-    peso: item?.peso || "",
-    material: item?.material || "",
-    modelo_glb: null,
-    modelo_usdz: null,
+    alto: item?.alto ?? "", ancho: item?.ancho ?? "", profundidad: item?.profundidad ?? "",
+    peso: item?.peso ?? "", material: item?.material || "",
   });
-
-  const [glbExistente, setGlbExistente] = useState(item?.modelo_glb || null);
-  const [usdzExistente, setUsdzExistente] = useState(item?.modelo_usdz || null);
-  const [glbNuevo, setGlbNuevo] = useState(null);
-  const [usdzNuevo, setUsdzNuevo] = useState(null);
+  const [modelos, setModelos] = useState({
+    glb: { existente: item?.modelo_glb || null, nuevo: null, quitar: false },
+    usdz: { existente: item?.modelo_usdz || null, nuevo: null, quitar: false },
+  });
+  const [colores, setColores] = useState(() => (item?.colores?.length ? item.colores.map(colorDesdeServidor) : [colorVacio()]));
+  const [planos, setPlanos] = useState(() => [...(item?.imagenes_dimensiones || [])]
+    .sort((a, b) => (a.orden || 0) - (b.orden || 0))
+    .map((p) => ({ _uid: uid(), id: p.id, url: p.imagen, descripcion: p.descripcion || "", descGuardada: p.descripcion || "", ordenGuardado: p.orden, estado: "guardada" })));
+  const [eliminados, setEliminados] = useState({ fotos: [], colores: [], planos: [] });
   const [categorias, setCategorias] = useState([]);
+  const [nuevaCategoria, setNuevaCategoria] = useState(null);
+  const [errores, setErrores] = useState({});
   const [saving, setSaving] = useState(false);
-
-  const [colores, setColores] = useState(() => {
-    if (item?.colores?.length) {
-      return item.colores.map((c) => ({
-        _uid: Math.random(), id: c.id, nombre: c.nombre,
-        codigo_hex: c.codigo_hex || "", imagen_file: null,
-        imagen_url_existente: c.imagen_url || null, DELETE: false,
-      }));
-    }
-    return [emptyColor()];
-  });
-
-  const [imagenes, setImagenes] = useState(() => {
-    if (!item?.colores?.length) return [];
-    const resultado = [];
-    item.colores.forEach((c) => {
-      (c.imagenes || []).forEach((img) => {
-        if (!img.imagen) return;
-        resultado.push({
-          _uid: Math.random(), _colorId: c.id, _colorUid: null,
-          id: img.id, imagen_file: null, previewUrl: null,
-          url_existente: img.imagen, orden: img.orden, DELETE: false,
-        });
-      });
-    });
-    return resultado;
-  });
-
-  const [planos, setPlanos] = useState(() => {
-    if (!item?.imagenes_dimensiones?.length) return [];
-    return item.imagenes_dimensiones.map((p) => ({
-      _uid: Math.random(), id: p.id, imagen_file: null,
-      url_existente: p.imagen || null, descripcion: p.descripcion || "",
-      orden: p.orden || 1, DELETE: false,
-    }));
-  });
-
-  const setPlanoField = (uid, k, v) => setPlanos((p) => p.map((pl) => pl._uid === uid ? { ...pl, [k]: v } : pl));
-  const removePlano = (uid) => setPlanos((p) => p.map((pl) => pl._uid === uid ? { ...pl, DELETE: true } : pl));
+  const [progreso, setProgreso] = useState(null);
+  const [sucio, setSucio] = useState(false);
+  const previews = useRef(new Set());
 
   useEffect(() => {
-    if (!isEdit) return;
-    setImagenes((prev) => prev.map((img) => {
-      if (img._colorUid) return img;
-      const color = colores.find((c) => c.id === img._colorId);
-      return color ? { ...img, _colorUid: color._uid } : img;
-    }));
+    fetchList(`${BASE}/categorias/`).then(setCategorias).catch(() => toast("No se pudieron cargar las categorías.", "error"));
+    const set = previews.current;
+    return () => set.forEach((u) => URL.revokeObjectURL(u));
   }, []); // eslint-disable-line
 
+  // Avisar antes de cerrar la pestaña con cambios sin guardar
   useEffect(() => {
-    apiFetch(`${BASE}/categorias/`)
-      .then((r) => r.json())
-      .then((d) => setCategorias(Array.isArray(d) ? d : (d.results ?? [])))
-      .catch(() => { });
-  }, []);
+    if (!sucio) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [sucio]);
 
-  const setField = (k, v) => setForm((p) => ({ ...p, [k]: v }));
-  const setColorField = (uid, k, v) => setColores((p) => p.map((c) => c._uid === uid ? { ...c, [k]: v } : c));
-  const removeColor = (uid) => setColores((p) => p.map((c) => c._uid === uid ? { ...c, DELETE: true } : c));
-  const setImagenField = (uid, k, v) => setImagenes((p) => p.map((i) => i._uid === uid ? { ...i, [k]: v } : i));
-  const removeImagen = (uid) => setImagenes((p) => p.map((i) => i._uid === uid ? { ...i, DELETE: true } : i));
+  const marcar = () => setSucio(true);
+  const setField = (k, v) => { setForm((p) => ({ ...p, [k]: v })); setErrores((e) => ({ ...e, [k]: undefined })); marcar(); };
+  const updColor = (u, cambios) => { setColores((cs) => cs.map((c) => (c._uid === u ? { ...c, ...cambios } : c))); marcar(); };
 
-  const handleGlbChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setField("modelo_glb", file); setGlbNuevo(file.name); setGlbExistente(null);
+  const agregarFotos = async (colorUid, files) => {
+    const listas = await prepararFotos(files, toast);
+    if (!listas.length) return;
+    listas.forEach((l) => previews.current.add(l.preview));
+    setColores((cs) => cs.map((c) => (c._uid !== colorUid ? c : {
+      ...c, fotos: [...c.fotos, ...listas.map((l) => ({ _uid: uid(), id: null, file: l.file, url: l.preview, estado: "pendiente" }))],
+    })));
+    marcar();
   };
-  const handleUsdzChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setField("modelo_usdz", file); setUsdzNuevo(file.name); setUsdzExistente(null);
+  const moverFoto = (colorUid, i, dir) => {
+    setColores((cs) => cs.map((c) => {
+      if (c._uid !== colorUid) return c;
+      const fotos = [...c.fotos];
+      [fotos[i], fotos[i + dir]] = [fotos[i + dir], fotos[i]];
+      return { ...c, fotos };
+    }));
+    marcar();
+  };
+  const quitarFoto = (colorUid, foto) => {
+    if (foto.id) setEliminados((e) => ({ ...e, fotos: [...e.fotos, foto.id] }));
+    setColores((cs) => cs.map((c) => (c._uid === colorUid ? { ...c, fotos: c.fotos.filter((f) => f._uid !== foto._uid) } : c)));
+    marcar();
+  };
+  const quitarColor = (color) => {
+    if ((color.fotos.length || color.id) && !window.confirm(`¿Quitar el color «${color.nombre || "sin nombre"}» y sus ${color.fotos.length} foto(s)?`)) return;
+    if (color.id) setEliminados((e) => ({ ...e, colores: [...e.colores, color.id] }));
+    setColores((cs) => cs.filter((c) => c._uid !== color._uid));
+    marcar();
+  };
+  const elegirMuestra = async (colorUid, files) => {
+    const [l] = await prepararFotos(files.slice(0, 1), toast);
+    if (!l) return;
+    previews.current.add(l.preview);
+    updColor(colorUid, { muestraNueva: l });
+  };
+  const agregarPlanos = async (files) => {
+    const listas = await prepararFotos(files, toast);
+    if (!listas.length) return;
+    listas.forEach((l) => previews.current.add(l.preview));
+    setPlanos((ps) => [...ps, ...listas.map((l) => ({ _uid: uid(), id: null, file: l.file, url: l.preview, descripcion: "", estado: "pendiente" }))]);
+    marcar();
+  };
+  const moverPlano = (i, dir) => {
+    setPlanos((ps) => { const n = [...ps]; [n[i], n[i + dir]] = [n[i + dir], n[i]]; return n; });
+    marcar();
+  };
+  const quitarPlano = (plano) => {
+    if (plano.id) setEliminados((e) => ({ ...e, planos: [...e.planos, plano.id] }));
+    setPlanos((ps) => ps.filter((p) => p._uid !== plano._uid));
+    marcar();
   };
 
-  const safeJson = async (res) => {
-    const text = await res.text();
-    try { return JSON.parse(text); } catch { return { _raw: text, status: res.status }; }
+  const crearCategoria = async () => {
+    const nombre = (nuevaCategoria || "").trim();
+    if (!nombre) return;
+    const res = await apiFetch(`${BASE}/categorias/`, { method: "POST", body: JSON.stringify({ nombre }) });
+    if (!res.ok) { toast(await errorMsg(res, "No se pudo crear la categoría."), "error"); return; }
+    const cat = await res.json();
+    setCategorias((cs) => [...cs, cat].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+    setField("categoria", String(cat.id));
+    setNuevaCategoria(null);
+    toast(`Categoría «${cat.nombre}» creada.`, "success");
   };
 
-  const handleSubmit = async (mode) => {
-    if (!form.nombre || !form.precio) { toast("Nombre y precio son requeridos.", "error"); return; }
-    setSaving(true);
+  const volver = () => {
+    if (sucio && !window.confirm("Tienes cambios sin guardar. ¿Salir sin guardarlos?")) return;
+    onBack();
+  };
+
+  const validar = () => {
+    const e = {};
+    if (!form.nombre.trim()) e.nombre = "Escribe el nombre del producto.";
+    if (!form.precio || Number(form.precio) <= 0) e.precio = "Escribe un precio mayor que cero.";
+    if (!form.categoria) e.categoria = "Elige una categoría (o crea una nueva).";
+    if (form.stock === "" || Number(form.stock) < 0) e.stock = "El stock no puede ser negativo.";
+    CAMPOS_NUMERICOS.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "No puede ser negativo."; });
+    return e;
+  };
+
+  // Lee la respuesta de error de DRF y la reparte por campo
+  const erroresDeRespuesta = async (res) => {
     try {
-      const fd = new FormData();
-      fd.append("nombre", form.nombre);
-      fd.append("descripcion", form.descripcion);
-      fd.append("precio", form.precio);
-      fd.append("stock", form.stock);
-      if (form.categoria) fd.append("categoria", form.categoria);
-      if (form.modelo_glb instanceof File) fd.append("modelo_glb", form.modelo_glb);
-      if (form.modelo_usdz instanceof File) fd.append("modelo_usdz", form.modelo_usdz);
-      // Si se quitó un modelo existente y no se subió otro, avisar al backend
-      if (isEdit && item.modelo_glb && !glbExistente && !(form.modelo_glb instanceof File)) fd.append("modelo_glb_eliminar", "1");
-      if (isEdit && item.modelo_usdz && !usdzExistente && !(form.modelo_usdz instanceof File)) fd.append("modelo_usdz_eliminar", "1");
-      if (form.alto !== "") fd.append("alto", form.alto);
-      if (form.ancho !== "") fd.append("ancho", form.ancho);
-      if (form.profundidad !== "") fd.append("profundidad", form.profundidad);
-      if (form.peso !== "") fd.append("peso", form.peso);
-      if (form.material !== "") fd.append("material", form.material);
-
-      const productoUrl = isEdit ? `${BASE}/productos/${item.id}/` : `${BASE}/productos/`;
-      const productoRes = await apiFetch(productoUrl, { method: isEdit ? "PATCH" : "POST", body: fd });
-      const productoData = await safeJson(productoRes);
-      if (!productoRes.ok) {
-        toast(productoData._raw ? `Error ${productoData.status}` : Object.values(productoData).flat().join(" · "), "error");
-        setSaving(false); return;
+      const data = await res.json();
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        const porCampo = {};
+        Object.entries(data).forEach(([k, v]) => { porCampo[k] = Array.isArray(v) ? v.join(" ") : String(v); });
+        return porCampo;
       }
-      const productoId = productoData.id;
+    } catch { /* sin cuerpo */ }
+    return { general: `El servidor respondió ${res.status}.` };
+  };
 
-      for (const img of imagenes.filter((i) => i.DELETE && i.id))
-        await apiFetch(`${BASE}/imagenproducto/${img.id}/`, { method: "DELETE" }).catch(() => { });
-      for (const pl of planos.filter((p) => p.DELETE && p.id))
-        await apiFetch(`${BASE}/imagendimension/${pl.id}/`, { method: "DELETE" }).catch(() => { });
+  const guardar = async (modo) => {
+    const val = validar();
+    if (Object.keys(val).length) {
+      setErrores(val);
+      toast("Revisa los campos marcados.", "error");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setErrores({});
+    setSaving(true);
 
-      for (const color of colores) {
-        if (color.DELETE && color.id) {
-          await apiFetch(`${BASE}/colores/${color.id}/`, { method: "DELETE" }).catch(() => { });
+    const fallos = [];
+    let cs = colores.map((c) => ({ ...c, fotos: c.fotos.map((f) => ({ ...f })) }));
+    let ps = planos.map((p) => ({ ...p }));
+    let elim = { fotos: [...eliminados.fotos], colores: [...eliminados.colores], planos: [...eliminados.planos] };
+
+    // Pasos para la barra de progreso
+    const fotosPend = cs.reduce((s, c) => s + c.fotos.filter((f) => !f.id).length, 0);
+    const total = 1 + elim.fotos.length + elim.colores.length + elim.planos.length + cs.length + fotosPend + ps.filter((p) => !p.id).length;
+    let hechos = 0;
+    const paso = (texto) => { hechos += 1; setProgreso({ pct: Math.min(100, Math.round((hechos / total) * 100)), texto }); };
+    setProgreso({ pct: 2, texto: "Guardando la información del producto…" });
+
+    try {
+      // 1 ─ Producto
+      const fd = new FormData();
+      fd.append("nombre", form.nombre.trim());
+      fd.append("descripcion", form.descripcion.trim());
+      fd.append("precio", String(Math.round(Number(form.precio))));
+      fd.append("stock", String(Math.max(0, parseInt(form.stock, 10) || 0)));
+      fd.append("categoria", form.categoria);
+      fd.append("material", form.material.trim());
+      CAMPOS_NUMERICOS.forEach((k) => { if (form[k] !== "" && form[k] !== null) fd.append(k, form[k]); });
+      ["glb", "usdz"].forEach((t) => {
+        const m = modelos[t];
+        if (m.nuevo) fd.append(`modelo_${t}`, m.nuevo);
+        else if (m.quitar && m.existente) fd.append(`modelo_${t}_eliminar`, "1");
+      });
+      const res = await apiFetch(productoId ? `${BASE}/productos/${productoId}/` : `${BASE}/productos/`, {
+        method: productoId ? "PATCH" : "POST", body: fd,
+      });
+      if (!res.ok) {
+        const errs = await erroresDeRespuesta(res);
+        setErrores(errs);
+        toast(errs.general || Object.values(errs)[0] || "No se pudo guardar el producto.", "error", 7000);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const prod = await res.json();
+      const id = prod.id;
+      setProductoId(id);
+      setCodigo(prod.codigo || "");
+      setModelos({
+        glb: { existente: prod.modelo_glb || null, nuevo: null, quitar: false },
+        usdz: { existente: prod.modelo_usdz || null, nuevo: null, quitar: false },
+      });
+      paso("Producto guardado");
+
+      // 2 ─ Eliminaciones pendientes
+      const borrar = async (tipo, url, ids) => {
+        const quedan = [];
+        for (const pk of ids) {
+          const r = await apiFetch(`${url}${pk}/`, { method: "DELETE" });
+          if (!r.ok && r.status !== 404) { quedan.push(pk); fallos.push(`No se pudo quitar ${tipo}.`); }
+          paso(`Quitando ${tipo}…`);
+        }
+        return quedan;
+      };
+      elim = {
+        fotos: await borrar("una foto", `${BASE}/imagenproducto/`, elim.fotos),
+        planos: await borrar("un plano", `${BASE}/imagendimension/`, elim.planos),
+        colores: await borrar("un color", `${BASE}/colores/`, elim.colores),
+      };
+
+      // 3 ─ Colores y sus fotos
+      const subidos = [];
+      for (const color of cs) {
+        if (!color.nombre.trim() && !color.fotos.length && !color.id) { paso("…"); continue; } // color vacío: se descarta
+        if (!color.nombre.trim()) color.nombre = "Único";
+        const cambio = !color.id || !color.orig || color.orig.nombre !== color.nombre || color.orig.codigo_hex !== color.codigo_hex || color.muestraNueva;
+        if (cambio) {
+          const cfd = new FormData();
+          cfd.append("producto", id);
+          cfd.append("nombre", color.nombre.trim());
+          cfd.append("codigo_hex", color.codigo_hex || "");
+          if (color.muestraNueva) cfd.append("imagen_file", color.muestraNueva.file);
+          const r = await apiFetch(color.id ? `${BASE}/colores/${color.id}/` : `${BASE}/colores/`, { method: color.id ? "PATCH" : "POST", body: cfd });
+          if (!r.ok) {
+            color.error = await errorMsg(r, "No se pudo guardar el color.");
+            fallos.push(`Color «${color.nombre}»: ${color.error}`);
+            color.fotos.forEach((f) => { if (!f.id) { f.estado = "error"; f.error = "El color no se guardó"; } });
+            subidos.push(color);
+            paso(`Color «${color.nombre}» con error`);
+            continue;
+          }
+          const data = await r.json();
+          Object.assign(color, {
+            id: data.id, error: "", orig: { nombre: data.nombre, codigo_hex: data.codigo_hex || "" },
+            codigo_hex: data.codigo_hex || "", muestraUrl: data.imagen_url || color.muestraUrl, muestraNueva: null,
+          });
+        }
+        paso(`Color «${color.nombre}» guardado`);
+
+        let n = 0;
+        const pendientes = color.fotos.filter((f) => !f.id).length;
+        for (let i = 0; i < color.fotos.length; i += 1) {
+          const foto = color.fotos[i];
+          const orden = i + 1;
+          if (foto.id) {
+            if (foto.ordenGuardado !== orden) {
+              const r = await apiFetch(`${BASE}/imagenproducto/${foto.id}/`, { method: "PATCH", body: JSON.stringify({ orden }) });
+              if (r.ok) foto.ordenGuardado = orden;
+            }
+            continue;
+          }
+          n += 1;
+          const textoFoto = `Subiendo foto ${n} de ${pendientes} · ${color.nombre}`;
+          setProgreso((p) => ({ ...p, texto: textoFoto }));
+          setColores((prev) => prev.map((c) => (c._uid !== color._uid ? c : { ...c, fotos: c.fotos.map((f) => (f._uid === foto._uid ? { ...f, estado: "subiendo" } : f)) })));
+          const ifd = new FormData();
+          ifd.append("color", color.id);
+          ifd.append("imagen_upload", foto.file);
+          ifd.append("orden", orden);
+          const r = await apiFetch(`${BASE}/imagenproducto/`, { method: "POST", body: ifd });
+          if (r.ok) {
+            const data = await r.json();
+            Object.assign(foto, { id: data.id, url: data.imagen || foto.url, estado: "guardada", error: "", file: null, ordenGuardado: orden });
+          } else {
+            foto.estado = "error";
+            foto.error = await errorMsg(r, "No se pudo subir la foto.");
+            fallos.push(`Foto de «${color.nombre}»: ${foto.error}`);
+          }
+          paso(`Foto ${n} de ${pendientes} · ${color.nombre}`);
+        }
+        subidos.push(color);
+      }
+      cs = subidos;
+
+      // 4 ─ Planos técnicos
+      for (let i = 0; i < ps.length; i += 1) {
+        const plano = ps[i];
+        const orden = i + 1;
+        if (plano.id) {
+          if (plano.descGuardada !== plano.descripcion || plano.ordenGuardado !== orden) {
+            const r = await apiFetch(`${BASE}/imagendimension/${plano.id}/`, { method: "PATCH", body: JSON.stringify({ descripcion: plano.descripcion, orden }) });
+            if (r.ok) Object.assign(plano, { descGuardada: plano.descripcion, ordenGuardado: orden });
+          }
           continue;
         }
-        if (color.DELETE || !color.nombre) continue;
-        const cfd = new FormData();
-        cfd.append("producto", productoId);
-        cfd.append("nombre", color.nombre);
-        if (color.codigo_hex) cfd.append("codigo_hex", color.codigo_hex);
-        if (color.imagen_file) cfd.append("imagen_file", color.imagen_file);
-        const colorUrl = color.id ? `${BASE}/colores/${color.id}/` : `${BASE}/colores/`;
-        const colorRes = await apiFetch(colorUrl, { method: color.id ? "PATCH" : "POST", body: cfd });
-        const colorData = await safeJson(colorRes);
-        if (!colorRes.ok) { console.error("Error color:", colorData); continue; }
-        const colorId = colorData.id;
-        const nuevas = imagenes.filter((i) =>
-          !i.DELETE && !i.id && i.imagen_file &&
-          (i._colorUid === color._uid || i._colorId === color.id)
-        );
-        for (const img of nuevas) {
-          const ifd = new FormData();
-          ifd.append("color", colorId);
-          ifd.append("imagen_upload", img.imagen_file);
-          ifd.append("orden", img.orden);
-          const imgRes = await apiFetch(`${BASE}/imagenproducto/`, { method: "POST", body: ifd });
-          if (!imgRes.ok) toast("Error al subir una imagen.", "error");
-        }
-      }
-
-      for (const pl of planos.filter((p) => !p.DELETE && !p.id && p.imagen_file)) {
+        const textoPlano = `Subiendo plano ${orden}…`;
+        setProgreso((p) => ({ ...p, texto: textoPlano }));
         const pfd = new FormData();
-        pfd.append("producto", productoId);
-        pfd.append("imagen_upload", pl.imagen_file);
-        pfd.append("descripcion", pl.descripcion || "");
-        pfd.append("orden", pl.orden);
-        const plRes = await apiFetch(`${BASE}/imagendimension/`, { method: "POST", body: pfd });
-        if (!plRes.ok) toast("Error al subir un plano.", "error");
+        pfd.append("producto", id);
+        pfd.append("imagen_upload", plano.file);
+        pfd.append("descripcion", plano.descripcion || "");
+        pfd.append("orden", orden);
+        const r = await apiFetch(`${BASE}/imagendimension/`, { method: "POST", body: pfd });
+        if (r.ok) {
+          const data = await r.json();
+          Object.assign(plano, { id: data.id, url: data.imagen || plano.url, estado: "guardada", error: "", file: null, descGuardada: plano.descripcion, ordenGuardado: orden });
+        } else {
+          plano.estado = "error";
+          plano.error = await errorMsg(r, "No se pudo subir el plano.");
+          fallos.push(`Plano ${orden}: ${plano.error}`);
+        }
+        paso(`Plano ${orden}`);
       }
 
-      toast(isEdit ? "Producto actualizado." : "Producto creado.", "success");
+      setColores(cs.length ? cs : [colorVacio()]);
+      setPlanos(ps);
+      setEliminados(elim);
       onSaved();
-      if (mode === "save") { onBack(); }
-      else if (mode === "add") {
-        setForm({ nombre: "", descripcion: "", precio: "", categoria: "", stock: 0, alto: "", ancho: "", profundidad: "", peso: "", material: "", modelo_glb: null, modelo_usdz: null });
-        setGlbExistente(null); setUsdzExistente(null); setGlbNuevo(null); setUsdzNuevo(null);
-        setColores([emptyColor()]); setImagenes([]); setPlanos([]);
+
+      if (fallos.length) {
+        setSucio(true);
+        setErrores({ general: `El producto se guardó, pero ${fallos.length} elemento(s) fallaron (marcados en rojo). Pulsa «Guardar» otra vez para reintentar solo esos.`, detalle: fallos });
+        toast(`Se guardó con ${fallos.length} error(es). Revisa los marcados en rojo.`, "error", 8000);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
       }
-    } catch (err) { toast("Error inesperado.", "error"); console.error(err); }
-    finally { setSaving(false); }
+      setSucio(false);
+      toast(item || productoId ? "Producto guardado." : "Producto creado.", "success");
+      if (modo === "volver") onBack();
+      else if (modo === "nuevo") onNuevo();
+    } catch (err) {
+      console.error(err);
+      toast("Se perdió la conexión con el servidor. Revisa tu internet y vuelve a guardar: no se duplicará el producto.", "error", 8000);
+    } finally {
+      setSaving(false);
+      setProgreso(null);
+    }
   };
 
-  const activeColores = colores.filter((c) => !c.DELETE);
-  const activePlanosGuardados = planos.filter((p) => !p.DELETE && p.id && p.url_existente);
-  const activePlanosNuevos = planos.filter((p) => !p.DELETE && !p.id);
+  // ── Vista previa ──
+  const portada = colores.flatMap((c) => c.fotos)[0]?.url || null;
+  const catNombre = categorias.find((c) => String(c.id) === String(form.categoria))?.nombre;
+  const totalFotos = colores.reduce((s, c) => s + c.fotos.length, 0);
+  const err = (k) => errores[k] && <small className="pf-error">{errores[k]}</small>;
 
   return (
-    <div style={DJ.page}>
-      <div style={{ marginBottom: 16 }}>
-        <button style={DJ.btnBack} onClick={onBack}>← Volver a Productos</button>
-      </div>
-      <h2 style={{ color: "var(--text-primary)", fontSize: 17, fontWeight: 600, marginBottom: 24, fontFamily: "'DM Mono', monospace" }}>
-        {isEdit ? `Editar: ${item.nombre}` : "Añadir producto"}
-      </h2>
-
-      {[
-        { label: "Nombre *", content: <input style={DJ.input} type="text" value={form.nombre} onChange={(e) => setField("nombre", e.target.value)} /> },
-        { label: "Descripción", content: <textarea style={DJ.textarea} value={form.descripcion} onChange={(e) => setField("descripcion", e.target.value)} /> },
-        { label: "Precio *", content: <input style={{ ...DJ.input, width: 150 }} type="number" step="1" min="0" placeholder="Ej: 1250000" value={form.precio} onChange={(e) => setField("precio", e.target.value)} /> },
-        {
-          label: "Categoría", content: (
-            <select style={DJ.select} value={form.categoria} onChange={(e) => setField("categoria", e.target.value)}>
-              <option value="">----------</option>
-              {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
-          )
-        },
-        { label: "Stock", content: <input style={{ ...DJ.input, width: 100 }} type="number" value={form.stock} onChange={(e) => setField("stock", e.target.value)} /> },
-      ].map(({ label, content }) => (
-        <div key={label} style={DJ.fieldRow}>
-          <div style={DJ.fieldLabel}>{label}</div>
-          <div style={DJ.fieldInput}>{content}</div>
-        </div>
-      ))}
-
-      <div style={DJ.inlineHeaderGreen}>Modelos 3D / Realidad aumentada</div>
-      <div style={{ border: "1px solid rgba(76,175,125,0.15)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
-        <div style={{ padding: "16px 16px 8px" }}>
-          <div style={{ marginBottom: 20 }}>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo GLB (Android / Web AR)</div>
-            <Modelo3DStatus url={glbExistente} label="GLB" onClear={() => { setGlbExistente(null); setField("modelo_glb", null); }} />
-            {!glbExistente && (
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", border: "1px solid var(--border-hover)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--text-secondary)" }}>
-                  <span>📁</span><span>Seleccionar .glb</span>
-                  <input type="file" accept=".glb" style={{ display: "none" }} onChange={handleGlbChange} />
-                </label>
-                {glbNuevo && <span style={{ color: "#4f7a43", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {glbNuevo}</span>}
-              </div>
-            )}
-          </div>
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--text-muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>Modelo USDZ (iOS AR)</div>
-            <Modelo3DStatus url={usdzExistente} label="USDZ" onClear={() => { setUsdzExistente(null); setField("modelo_usdz", null); }} />
-            {!usdzExistente && (
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "var(--bg-surface)", border: "1px solid var(--border-hover)", borderRadius: 6, padding: "8px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--text-secondary)" }}>
-                  <span>📁</span><span>Seleccionar .usdz</span>
-                  <input type="file" accept=".usdz" style={{ display: "none" }} onChange={handleUsdzChange} />
-                </label>
-                {usdzNuevo && <span style={{ color: "#4f7a43", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>✓ {usdzNuevo}</span>}
-              </div>
-            )}
-          </div>
+    <div className="pf">
+      <div className="pf-top">
+        <button type="button" className="pf-back" onClick={volver}>← Productos</button>
+        <div className="pf-title">
+          <h2>{productoId ? form.nombre || "Editar producto" : "Nuevo producto"}</h2>
+          {codigo && <span className="pa-tag">{codigo}</span>}
+          {sucio && <span className="pa-tag pa-tag--accent">Cambios sin guardar</span>}
         </div>
       </div>
 
-      <div style={DJ.inlineHeader}>Dimensiones del producto</div>
-      <div style={{ border: "1px solid var(--border)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
-        <table style={DJ.inlineTable}>
-          <thead><tr>
-            <th style={DJ.inlineTh}>Alto (cm)</th>
-            <th style={DJ.inlineTh}>Ancho (cm)</th>
-            <th style={DJ.inlineTh}>Profundidad (cm)</th>
-            <th style={DJ.inlineTh}>Peso (kg)</th>
-            <th style={DJ.inlineTh}>Material</th>
-          </tr></thead>
-          <tbody><tr>
-            <td style={DJ.inlineTd}><input style={{ ...DJ.inlineInput, width: 80 }} type="number" step="0.1" value={form.alto} placeholder="—" onChange={(e) => setField("alto", e.target.value)} /></td>
-            <td style={DJ.inlineTd}><input style={{ ...DJ.inlineInput, width: 80 }} type="number" step="0.1" value={form.ancho} placeholder="—" onChange={(e) => setField("ancho", e.target.value)} /></td>
-            <td style={DJ.inlineTd}><input style={{ ...DJ.inlineInput, width: 80 }} type="number" step="0.1" value={form.profundidad} placeholder="—" onChange={(e) => setField("profundidad", e.target.value)} /></td>
-            <td style={DJ.inlineTd}><input style={{ ...DJ.inlineInput, width: 80 }} type="number" step="0.1" value={form.peso} placeholder="—" onChange={(e) => setField("peso", e.target.value)} /></td>
-            <td style={DJ.inlineTd}><input style={DJ.inlineInput} type="text" value={form.material} placeholder="Ej: Madera de teca" onChange={(e) => setField("material", e.target.value)} /></td>
-          </tr></tbody>
-        </table>
-      </div>
+      {errores.general && (
+        <div className="pf-alert">
+          <strong>{errores.general}</strong>
+          {errores.detalle && <ul>{errores.detalle.map((d, i) => <li key={i}>{d}</li>)}</ul>}
+        </div>
+      )}
 
-      <div style={DJ.inlineHeaderBlue}>Planos técnicos / imágenes de dimensiones</div>
-      <div style={{ border: "1px solid rgba(91,156,246,0.15)", borderRadius: 8, overflow: "hidden", marginBottom: 8 }}>
-        {activePlanosGuardados.length > 0 && (
-          <>
-            <div style={{ padding: "8px 12px 4px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#4f7a43", letterSpacing: "0.06em", textTransform: "uppercase" }}>
-              Guardados — {activePlanosGuardados.length} plano{activePlanosGuardados.length !== 1 ? "s" : ""}
+      <div className="pf-grid">
+        <div className="pf-col">
+          <Card titulo="Información básica">
+            <label className="pf-field">
+              <span>Nombre *</span>
+              <input value={form.nombre} onChange={(e) => setField("nombre", e.target.value)} placeholder="Ej: Silla Artis" maxLength={150} />
+              {err("nombre")}
+            </label>
+            <label className="pf-field">
+              <span>Descripción</span>
+              <textarea value={form.descripcion} onChange={(e) => setField("descripcion", e.target.value)} rows={4}
+                placeholder="Materiales, inspiración, cuidados… Es lo que verá el cliente." />
+              {err("descripcion")}
+            </label>
+            <div className="pf-row">
+              <label className="pf-field">
+                <span>Precio (COP) *</span>
+                <input type="number" min="0" step="1" inputMode="numeric" value={form.precio} onChange={(e) => setField("precio", e.target.value)} placeholder="1250000" />
+                {form.precio && Number(form.precio) > 0 && <small className="pf-hint">{formatCOP(form.precio)}</small>}
+                {err("precio")}
+              </label>
+              <label className="pf-field">
+                <span>Unidades en stock</span>
+                <input type="number" min="0" step="1" value={form.stock} onChange={(e) => setField("stock", e.target.value)} />
+                <small className="pf-hint">Con 0 se muestra como agotado.</small>
+                {err("stock")}
+              </label>
             </div>
-            <div style={{ padding: "8px 12px 12px", display: "flex", flexWrap: "wrap", gap: 12 }}>
-              {activePlanosGuardados.map((pl) => (
-                <div key={pl._uid} style={{ position: "relative", flexShrink: 0 }}>
-                  <a href={pl.url_existente} target="_blank" rel="noreferrer"
-                    style={{ display: "block", borderRadius: 8, overflow: "hidden", border: "2px solid rgba(91,156,246,0.3)", background: "#fff" }}>
-                    <img src={pl.url_existente} alt={pl.descripcion || `plano ${pl.orden}`}
-                      style={{ width: 100, height: 100, objectFit: "contain", display: "block", padding: 4 }}
-                      onError={(e) => { e.target.style.display = "none"; }} />
-                  </a>
-                  {pl.descripcion && (
-                    <span style={{ display: "block", textAlign: "center", fontSize: 10, color: "var(--text-secondary)", fontFamily: "'DM Mono', monospace", marginTop: 4, maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {pl.descripcion}
-                    </span>
-                  )}
-                  <button type="button" onClick={() => removePlano(pl._uid)}
-                    style={{ position: "absolute", top: -7, right: -7, width: 22, height: 22, borderRadius: "50%", background: "#b5452b", border: "2px solid var(--bg-hover)", color: "#fff", fontSize: 9, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, lineHeight: 1 }}>
-                    ✕
-                  </button>
+            <div className="pf-field">
+              <span>Categoría *</span>
+              {nuevaCategoria === null ? (
+                <div className="pf-inline">
+                  <select value={form.categoria} onChange={(e) => setField("categoria", e.target.value)}>
+                    <option value="">Elige una categoría…</option>
+                    {categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  </select>
+                  <button type="button" className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => setNuevaCategoria("")}>+ Nueva</button>
                 </div>
+              ) : (
+                <div className="pf-inline">
+                  <input autoFocus value={nuevaCategoria} onChange={(e) => setNuevaCategoria(e.target.value)} placeholder="Nombre de la nueva categoría"
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); crearCategoria(); } if (e.key === "Escape") setNuevaCategoria(null); }} />
+                  <button type="button" className="pa-btn pa-btn--primary pa-btn--sm" onClick={crearCategoria}>Crear</button>
+                  <button type="button" className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => setNuevaCategoria(null)}>Cancelar</button>
+                </div>
+              )}
+              {err("categoria")}
+            </div>
+          </Card>
+
+          <Card titulo="Colores y fotos"
+            subtitulo="Arrastra varias fotos a la vez. La primera de cada color es la portada; ordénalas con ◀ ▶. Se optimizan solas antes de subir.">
+            {colores.map((color, ci) => (
+              <div key={color._uid} className={`pf-color ${color.error ? "has-error" : ""}`}>
+                <div className="pf-color-head">
+                  <input type="color" value={/^#[0-9a-f]{6}$/i.test(color.codigo_hex) ? color.codigo_hex : "#cccccc"}
+                    onChange={(e) => updColor(color._uid, { codigo_hex: e.target.value })} title="Color de la muestra" />
+                  <input className="pf-color-name" value={color.nombre} placeholder={colores.length > 1 ? `Color ${ci + 1} (ej: Natural)` : "Nombre del color (ej: Natural)"}
+                    onChange={(e) => updColor(color._uid, { nombre: e.target.value })} />
+                  <div className="pf-swatch" title="Foto de la muestra del color (opcional)">
+                    {(color.muestraNueva?.preview || color.muestraUrl)
+                      ? <img src={color.muestraNueva?.preview || color.muestraUrl} alt="" />
+                      : <span>Muestra</span>}
+                    <Dropzone compacto multiple={false} texto="" onFiles={(f) => elegirMuestra(color._uid, f)} />
+                  </div>
+                  <button type="button" className="pa-action pa-action--del" title="Quitar color" onClick={() => quitarColor(color)}>🗑</button>
+                </div>
+                {color.error && <small className="pf-error">{color.error}</small>}
+                <div className="pf-thumbs">
+                  {color.fotos.map((foto, i) => (
+                    <FotoThumb key={foto._uid} src={foto.url} estado={foto.estado} error={foto.error}
+                      etiqueta={i === 0 ? "Portada" : null}
+                      puedeIzq={i > 0} puedeDer={i < color.fotos.length - 1}
+                      onMover={(dir) => moverFoto(color._uid, i, dir)}
+                      onQuitar={() => quitarFoto(color._uid, foto)} />
+                  ))}
+                  <Dropzone onFiles={(f) => agregarFotos(color._uid, f)}
+                    texto={color.fotos.length ? "Añadir más fotos" : "Arrastra fotos aquí o haz clic"}
+                    ayuda="JPG, PNG o WEBP" />
+                </div>
+              </div>
+            ))}
+            <button type="button" className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => { setColores((cs) => [...cs, colorVacio()]); marcar(); }}>
+              + Agregar otro color
+            </button>
+          </Card>
+        </div>
+
+        <div className="pf-col pf-col--side">
+          <Card titulo="Vista previa" subtitulo="Así aparecerá en el catálogo">
+            <div className="pf-preview">
+              <div className="pf-preview-img">
+                {portada ? <img src={portada} alt="" /> : <span>Sin foto todavía</span>}
+              </div>
+              <div className="pf-preview-body">
+                <small>{catNombre || "Sin categoría"}</small>
+                <strong>{form.nombre || "Nombre del producto"}</strong>
+                <span>{form.precio ? formatCOP(form.precio) : "$0"}</span>
+                <StockBadge stock={form.stock} />
+              </div>
+            </div>
+            <ul className="pf-checklist">
+              <li className={form.nombre && form.precio && form.categoria ? "ok" : ""}>Nombre, precio y categoría</li>
+              <li className={totalFotos ? "ok" : ""}>{totalFotos ? `${totalFotos} foto(s)` : "Al menos una foto"}</li>
+              <li className={form.descripcion.trim() ? "ok" : ""}>Descripción</li>
+              <li className={form.alto || form.ancho ? "ok" : ""}>Medidas</li>
+            </ul>
+          </Card>
+
+          <Card titulo="Medidas">
+            <div className="pf-row pf-row--3">
+              {[["alto", "Alto (cm)"], ["ancho", "Ancho (cm)"], ["profundidad", "Fondo (cm)"], ["peso", "Peso (kg)"]].map(([k, l]) => (
+                <label key={k} className="pf-field">
+                  <span>{l}</span>
+                  <input type="number" min="0" step="0.1" value={form[k]} onChange={(e) => setField(k, e.target.value)} placeholder="—" />
+                  {err(k)}
+                </label>
               ))}
             </div>
-          </>
-        )}
-        {activePlanosNuevos.length > 0 && (
-          <>
-            <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#3f6b94", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevos a subir</div>
-            <table style={DJ.inlineTable}>
-              <thead><tr>
-                <th style={{ ...DJ.inlineTh, width: 72 }}>Preview</th>
-                <th style={DJ.inlineTh}>Archivo</th>
-                <th style={DJ.inlineTh}>Descripción</th>
-                <th style={{ ...DJ.inlineTh, width: 72 }}>Orden</th>
-                <th style={{ ...DJ.inlineTh, width: 48 }}>Del.</th>
-              </tr></thead>
-              <tbody>
-                {activePlanosNuevos.map((pl) => (
-                  <NewPlanoRow key={pl._uid} plano={pl} onChange={setPlanoField} onRemove={removePlano} />
+            <label className="pf-field">
+              <span>Material</span>
+              <input value={form.material} onChange={(e) => setField("material", e.target.value)} placeholder="Ej: Madera de teca, cuero natural" maxLength={200} />
+            </label>
+          </Card>
+
+          <Card titulo="Planos técnicos" subtitulo="Imágenes con las medidas del producto">
+            {planos.length > 0 && (
+              <div className="pf-planos">
+                {planos.map((p, i) => (
+                  <div key={p._uid} className="pf-plano">
+                    <FotoThumb src={p.url} estado={p.estado} error={p.error} contain
+                      puedeIzq={i > 0} puedeDer={i < planos.length - 1}
+                      onMover={(dir) => moverPlano(i, dir)} onQuitar={() => quitarPlano(p)} />
+                    <input value={p.descripcion} placeholder="Ej: Vista frontal" maxLength={100}
+                      onChange={(e) => { const v = e.target.value; setPlanos((ps) => ps.map((x) => (x._uid === p._uid ? { ...x, descripcion: v } : x))); marcar(); }} />
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </>
-        )}
-        {activePlanosGuardados.length === 0 && activePlanosNuevos.length === 0 && (
-          <div style={{ padding: "12px", color: "var(--text-muted)", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>Sin planos técnicos aún.</div>
-        )}
-        <div style={{ padding: "8px 12px" }}>
-          <span style={DJ.addLink} onClick={() => setPlanos((p) => [...p, emptyPlano()])}>+ Agregar plano técnico</span>
+              </div>
+            )}
+            <Dropzone onFiles={agregarPlanos} texto="Arrastra los planos aquí" ayuda="JPG, PNG o WEBP" />
+          </Card>
+
+          <Card titulo="Modelo 3D y realidad aumentada" subtitulo={`Opcional · máximo ${LIMITE_MB} MB por archivo`}>
+            <ModeloSlot etiqueta="GLB" ayuda="Web y Android" extension=".glb" toast={toast}
+              valor={modelos.glb} onChange={(v) => { setModelos((m) => ({ ...m, glb: v })); marcar(); }} />
+            <ModeloSlot etiqueta="USDZ" ayuda="iPhone / iPad" extension=".usdz" toast={toast}
+              valor={modelos.usdz} onChange={(v) => { setModelos((m) => ({ ...m, usdz: v })); marcar(); }} />
+          </Card>
         </div>
       </div>
 
-      <div style={DJ.inlineHeader}>Colores del producto</div>
-      {activeColores.map((color) => {
-        const imagenesGuardadas = imagenes.filter((i) => !i.DELETE && i.url_existente && (i._colorId === color.id || i._colorUid === color._uid));
-        const imagenesNuevas = imagenes.filter((i) => !i.DELETE && !i.url_existente && (i._colorUid === color._uid || i._colorId === color.id));
-        const total = imagenesGuardadas.length + imagenesNuevas.length;
-        return (
-          <div key={color._uid} style={{ border: "1px solid var(--border)", borderRadius: 8, marginBottom: 16, overflow: "hidden" }}>
-            <table style={DJ.inlineTable}>
-              <thead><tr>
-                <th style={{ ...DJ.inlineTh, width: 64 }}>Actual</th>
-                <th style={DJ.inlineTh}>Nombre</th>
-                <th style={DJ.inlineTh}>Hex</th>
-                <th style={DJ.inlineTh}>Nueva imagen color</th>
-                <th style={{ ...DJ.inlineTh, width: 60 }}>Del.</th>
-              </tr></thead>
-              <tbody><tr>
-                <td style={{ ...DJ.inlineTd, width: 64 }}><Thumb src={color.imagen_url_existente} size={48} /></td>
-                <td style={DJ.inlineTd}><input style={DJ.inlineInput} type="text" value={color.nombre} onChange={(e) => setColorField(color._uid, "nombre", e.target.value)} /></td>
-                <td style={DJ.inlineTd}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    {color.codigo_hex && <span style={{ width: 14, height: 14, borderRadius: 3, background: color.codigo_hex, border: "1px solid var(--border-hover)", flexShrink: 0 }} />}
-                    <input style={{ ...DJ.inlineInput, width: 90 }} type="text" value={color.codigo_hex} onChange={(e) => setColorField(color._uid, "codigo_hex", e.target.value)} />
-                  </div>
-                </td>
-                <td style={DJ.inlineTd}>
-                  <input type="file" accept="image/*" onChange={(e) => setColorField(color._uid, "imagen_file", e.target.files[0])} style={{ color: "var(--text-secondary)", fontSize: 11 }} />
-                  {color.imagen_file && (
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                      <img src={URL.createObjectURL(color.imagen_file)} alt="" style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 4, border: "1px solid var(--border-hover)" }} />
-                      <span style={{ color: "#4f7a43", fontSize: 11 }}>✓ {color.imagen_file.name}</span>
-                    </div>
-                  )}
-                </td>
-                <td style={{ ...DJ.inlineTd, textAlign: "center" }}>
-                  <button type="button" style={DJ.removeBtn} onClick={() => removeColor(color._uid)}>✕</button>
-                </td>
-              </tr></tbody>
-            </table>
-            <div style={{ background: "rgba(76,175,125,0.08)", borderLeft: "3px solid #4f7a43", padding: "8px 14px", fontSize: 10, fontFamily: "'DM Mono', monospace", color: "#4f7a43", letterSpacing: "0.1em", textTransform: "uppercase", display: "flex", alignItems: "center", gap: 8 }}>
-              <span>Imágenes — {color.nombre || "sin nombre"}</span>
-              <span style={{ background: total > 0 ? "rgba(76,175,125,0.2)" : "rgba(74,79,94,0.3)", border: `1px solid ${total > 0 ? "rgba(76,175,125,0.4)" : "rgba(74,79,94,0.3)"}`, color: total > 0 ? "#4f7a43" : "var(--text-muted)", borderRadius: 20, padding: "1px 8px", fontSize: 10, fontWeight: 600 }}>
-                {total} imagen{total !== 1 ? "es" : ""}
-              </span>
-            </div>
-            <ImageGallery imagenes={imagenesGuardadas} onDelete={removeImagen} />
-            {imagenesNuevas.length > 0 && (
-              <>
-                <div style={{ padding: "8px 12px 2px", fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#3f6b94", letterSpacing: "0.06em", textTransform: "uppercase" }}>Nuevas a subir</div>
-                <table style={DJ.inlineTable}>
-                  <thead><tr>
-                    <th style={{ ...DJ.inlineTh, width: 72 }}>Preview</th>
-                    <th style={DJ.inlineTh}>Archivo</th>
-                    <th style={{ ...DJ.inlineTh, width: 90 }}>Orden</th>
-                    <th style={{ ...DJ.inlineTh, width: 60 }}>Del.</th>
-                  </tr></thead>
-                  <tbody>
-                    {imagenesNuevas.map((img) => (
-                      <NewImageRow key={img._uid} img={img} onChange={setImagenField} onRemove={removeImagen} />
-                    ))}
-                  </tbody>
-                </table>
-              </>
-            )}
-            <div style={{ padding: "8px 12px" }}>
-              <span style={DJ.addLink} onClick={() => setImagenes((p) => [...p, emptyImagen(color._uid, color.id)])}>+ Agregar imagen</span>
-            </div>
-          </div>
-        );
-      })}
-
-      <span style={{ ...DJ.addLink, display: "inline-block", marginTop: 6 }} onClick={() => setColores((p) => [...p, emptyColor()])}>
-        + Agregar color
-      </span>
-
-      <div style={DJ.saveBar}>
-        <button type="button" style={DJ.btnSave} disabled={saving} onClick={() => handleSubmit("save")}>{saving ? "Guardando…" : "Guardar"}</button>
-        <button type="button" style={DJ.btnAlt} disabled={saving} onClick={() => handleSubmit("add")}>Guardar y añadir otro</button>
-        <button type="button" style={DJ.btnAlt} disabled={saving} onClick={() => handleSubmit("edit")}>Guardar y continuar</button>
+      <div className="pf-savebar">
+        <div className="pf-progress">
+          {progreso ? (
+            <>
+              <div className="pf-progress-bar"><span style={{ width: `${progreso.pct}%` }} /></div>
+              <small>{progreso.texto}</small>
+            </>
+          ) : (
+            <small>{sucio ? "Tienes cambios sin guardar." : productoId ? "Todo guardado." : "Completa los campos con * y guarda."}</small>
+          )}
+        </div>
+        <div className="pf-savebar-actions">
+          <button type="button" className="pa-btn pa-btn--ghost" disabled={saving} onClick={volver}>Cancelar</button>
+          <button type="button" className="pa-btn pa-btn--ghost" disabled={saving} onClick={() => guardar("nuevo")}>Guardar y crear otro</button>
+          <button type="button" className="pa-btn pa-btn--ghost" disabled={saving} onClick={() => guardar("seguir")}>Guardar</button>
+          <button type="button" className="pa-btn pa-btn--primary" disabled={saving} onClick={() => guardar("volver")}>
+            {saving ? "Guardando…" : "Guardar y volver"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1437,6 +1537,7 @@ const ProductSection = ({ section, toast }) => {
   const [busqueda, setBusqueda] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [formKey, setFormKey] = useState(0);
 
   const load = async () => {
     setLoading(true);
@@ -1457,7 +1558,12 @@ const ProductSection = ({ section, toast }) => {
   };
 
   if (view === "form") {
-    return <ProductForm item={editItem} onBack={() => { setView("list"); setEditItem(null); }} onSaved={() => load()} toast={toast} />;
+    return (
+      <ProductForm key={formKey} item={editItem} toast={toast}
+        onBack={() => { setView("list"); setEditItem(null); window.scrollTo({ top: 0 }); }}
+        onSaved={() => load()}
+        onNuevo={() => { setEditItem(null); setFormKey((k) => k + 1); window.scrollTo({ top: 0 }); }} />
+    );
   }
 
   const categorias = [...new Set(rows.map((r) => r.categoria_nombre).filter(Boolean))].sort();
@@ -1631,6 +1737,217 @@ const SectionTable = ({ section, toast }) => {
 };
 
 /* ═══════════════════════════════════════════════════════════
+   CATEGORÍAS (con imagen para la página de inicio)
+   ═══════════════════════════════════════════════════════════ */
+const CategoriaModal = ({ item, onClose, onSaved, toast }) => {
+  useEscape(onClose);
+  const [form, setForm] = useState({
+    nombre: item?.nombre || "",
+    descripcion: item?.descripcion || "",
+    mostrar_en_inicio: item?.mostrar_en_inicio ?? true,
+    orden: item?.orden ?? 0,
+  });
+  const [imagen, setImagen] = useState(null); // { file, preview }
+  const [quitar, setQuitar] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+
+  useEffect(() => () => { if (imagen) URL.revokeObjectURL(imagen.preview); }, [imagen]);
+
+  const elegir = async (files) => {
+    const [l] = await prepararFotos(files.slice(0, 1), toast);
+    if (l) { setImagen(l); setQuitar(false); }
+  };
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (!form.nombre.trim()) { toast("Escribe el nombre de la categoría.", "error"); return; }
+    setSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append("nombre", form.nombre.trim());
+      fd.append("descripcion", form.descripcion.trim());
+      fd.append("mostrar_en_inicio", form.mostrar_en_inicio ? "true" : "false");
+      fd.append("orden", String(Math.max(0, parseInt(form.orden, 10) || 0)));
+      if (imagen) fd.append("imagen_file", imagen.file);
+      else if (quitar) fd.append("quitar_imagen", "true");
+      const res = await apiFetch(item ? `${BASE}/categorias/${item.id}/` : `${BASE}/categorias/`, { method: item ? "PATCH" : "POST", body: fd });
+      if (!res.ok) { toast(await errorMsg(res, "No se pudo guardar la categoría."), "error", 7000); return; }
+      toast(item ? "Categoría actualizada." : "Categoría creada.", "success");
+      onSaved();
+    } catch { toast("No se pudo conectar con el servidor.", "error"); }
+    finally { setSaving(false); }
+  };
+
+  const actual = imagen?.preview || (!quitar && item?.imagen) || null;
+
+  return (
+    <div className="pa-overlay" onClick={onClose}>
+      <div className="pa-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <div className="pa-modal-header">
+          <h3>{item ? "Editar categoría" : "Nueva categoría"}</h3>
+          <button className="pa-modal-close" onClick={onClose} aria-label="Cerrar">✕</button>
+        </div>
+        <form className="pa-modal-form" onSubmit={guardar}>
+          <label className="pa-field">
+            <span>Nombre *</span>
+            <input value={form.nombre} onChange={(e) => set("nombre", e.target.value)} placeholder="Ej: Sillas de barra" maxLength={100} />
+          </label>
+          <label className="pa-field">
+            <span>Descripción</span>
+            <textarea value={form.descripcion} onChange={(e) => set("descripcion", e.target.value)} />
+          </label>
+          <div className="pa-field">
+            <span>Imagen de la tarjeta en el inicio</span>
+            <div className="cat-img-edit">
+              <div className="cat-img-preview">
+                {actual ? <img src={actual} alt="" /> : <span>Sin imagen</span>}
+              </div>
+              <div className="cat-img-actions">
+                <Dropzone multiple={false} onFiles={elegir} texto={actual ? "Cambiar imagen" : "Subir imagen"} ayuda="Vertical se ve mejor (ej. 800×1000)" />
+                {actual && <button type="button" className="pf-link danger" onClick={() => { setImagen(null); setQuitar(true); }}>Quitar imagen</button>}
+              </div>
+            </div>
+          </div>
+          <div className="pf-row">
+            <label className="pa-check">
+              <input type="checkbox" checked={form.mostrar_en_inicio} onChange={(e) => set("mostrar_en_inicio", e.target.checked)} />
+              <span>Mostrar en la página de inicio</span>
+            </label>
+            <label className="pa-field">
+              <span>Orden</span>
+              <input type="number" min="0" value={form.orden} onChange={(e) => set("orden", e.target.value)} />
+            </label>
+          </div>
+          <div className="pa-modal-actions">
+            <button type="button" className="pa-btn pa-btn--ghost" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="pa-btn pa-btn--primary" disabled={saving}>{saving ? "Guardando…" : "Guardar"}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const CategoriaSection = ({ section, toast }) => {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modal, setModal] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
+
+  const load = async () => {
+    setLoading(true);
+    try { setRows(await fetchList(section.endpoint)); }
+    catch { toast("Error al cargar las categorías.", "error"); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []); // eslint-disable-line
+
+  const handleDelete = async (cat) => {
+    try {
+      const res = await apiFetch(`${section.endpoint}${cat.id}/`, { method: "DELETE" });
+      if (!res.ok) throw new Error(await errorMsg(res, "No se pudo eliminar la categoría."));
+      toast("Categoría eliminada.", "success");
+      load();
+    } catch (e) { toast(e.message, "error", 7000); }
+    setConfirmDelete(null);
+  };
+
+  const enInicio = rows.filter((r) => r.mostrar_en_inicio);
+
+  return (
+    <div className="pa-section">
+      <div className={`cat-banner ${enInicio.length ? "is-on" : ""}`}>
+        {enInicio.length
+          ? <>La página de inicio muestra <strong>{enInicio.length} categoría(s)</strong> con las imágenes de aquí, en el orden indicado.</>
+          : <>La página de inicio muestra las <strong>6 tarjetas fijas</strong>. Marca «Mostrar en el inicio» en una categoría para usar tus propias imágenes.</>}
+      </div>
+      <div className="pa-section-bar">
+        <span className="pa-count" style={{ margin: 0, flex: 1 }}>{rows.length} categoría{rows.length !== 1 ? "s" : ""}</span>
+        <button className="pa-btn pa-btn--primary" onClick={() => setModal("create")}>+ Nueva categoría</button>
+      </div>
+      {loading && <div className="pa-state"><div className="pa-spinner" /><span>Cargando…</span></div>}
+      {!loading && rows.length === 0 && <div className="pa-state"><span className="pa-state-icon">🏷</span><span>Aún no hay categorías.</span></div>}
+      {!loading && rows.length > 0 && (
+        <div className="cat-grid">
+          {rows.map((cat) => (
+            <div key={cat.id} className="cat-card">
+              <button type="button" className="cat-card-img" onClick={() => setModal(cat)} title="Editar">
+                {cat.imagen ? <img src={cat.imagen} alt={cat.nombre} loading="lazy" /> : <span>Sin imagen<br /><small>Clic para subir una</small></span>}
+                {cat.mostrar_en_inicio && <span className="cat-card-badge">En el inicio · #{cat.orden}</span>}
+              </button>
+              <div className="cat-card-body">
+                <strong>{cat.nombre}</strong>
+                {cat.descripcion && <p>{cat.descripcion}</p>}
+              </div>
+              <div className="cat-card-actions">
+                <button className="pa-btn pa-btn--ghost pa-btn--sm" onClick={() => setModal(cat)}>Editar</button>
+                <button className="pa-action pa-action--del" title="Eliminar" onClick={() => setConfirmDelete(cat)}>🗑</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {modal && <CategoriaModal item={modal === "create" ? null : modal} toast={toast} onClose={() => setModal(null)} onSaved={() => { setModal(null); load(); }} />}
+      {confirmDelete && (
+        <Confirm titulo={`¿Eliminar la categoría «${confirmDelete.nombre}»?`}
+          mensaje="Solo se puede eliminar si no tiene productos. Si tiene, muévelos antes a otra categoría."
+          onConfirm={() => handleDelete(confirmDelete)} onCancel={() => setConfirmDelete(null)} />
+      )}
+    </div>
+  );
+};
+
+/* ─── Estado del correo + correo de prueba ───────────────── */
+const CorreoCard = ({ toast }) => {
+  const [estado, setEstado] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState(null);
+
+  useEffect(() => {
+    apiFetch(`${BASE}/admin/correo/`).then((r) => (r.ok ? r.json() : null)).then(setEstado).catch(() => setEstado(null));
+  }, []);
+
+  const probar = async () => {
+    setEnviando(true);
+    setResultado(null);
+    try {
+      const res = await apiFetch(`${BASE}/admin/correo/`, { method: "POST", body: JSON.stringify({}) });
+      const data = await res.json().catch(() => ({}));
+      if (data.proveedor) setEstado(data);
+      if (res.ok && data.enviado) {
+        setResultado({ ok: true, texto: `Enviado a ${data.destino}. Revisa tu bandeja (y la carpeta de spam).` });
+        toast("Correo de prueba enviado.", "success");
+      } else {
+        setResultado({ ok: false, texto: data.error || data.detail || `El servidor respondió ${res.status}.` });
+      }
+    } catch {
+      setResultado({ ok: false, texto: "No se pudo conectar con el servidor." });
+    } finally { setEnviando(false); }
+  };
+
+  return (
+    <div className="pa-card">
+      <div className="pa-card-head"><h2>Correo</h2>
+        {estado && <span className={`pa-tag ${estado.listo ? "pa-tag--ok" : "pa-tag--warn"}`}>{estado.listo ? "Configurado" : "Revisar"}</span>}
+      </div>
+      {!estado ? <p className="pa-muted">Cargando…</p> : (
+        <>
+          <div className="pa-kv"><span>Proveedor</span><span>{estado.proveedor}</span></div>
+          <div className="pa-kv"><span>Remitente</span><span>{estado.remitente}</span></div>
+          <div className="pa-kv"><span>Avisos a</span><span>{estado.avisos_a || "—"}</span></div>
+          {estado.problema && <p className="pf-warn-text" style={{ marginTop: 8 }}>{estado.problema}</p>}
+        </>
+      )}
+      <button className="pa-btn pa-btn--ghost pa-btn--sm" style={{ marginTop: 12 }} onClick={probar} disabled={enviando}>
+        {enviando ? "Enviando…" : "✉ Enviarme un correo de prueba"}
+      </button>
+      {resultado && <p className={resultado.ok ? "pf-ok-text" : "pf-error"} style={{ marginTop: 8 }}>{resultado.texto}</p>}
+    </div>
+  );
+};
+
+/* ═══════════════════════════════════════════════════════════
    RESUMEN (inicio del panel)
    ═══════════════════════════════════════════════════════════ */
 const POR_ATENDER = ["pendiente", "confirmado", "en_preparacion"];
@@ -1735,6 +2052,8 @@ const ResumenSection = ({ toast, irA }) => {
             </ul>
           )}
         </div>
+
+        <CorreoCard toast={toast} />
       </div>
     </div>
   );
@@ -1750,13 +2069,8 @@ const SECTIONS = [
   { key: "citas", label: "Citas", icon: "📅", descripcion: "Solicitudes de cita del showroom", endpoint: `${BASE}/citas/lista/`, isCita: true },
   { key: "productos", label: "Productos", icon: "🪑", descripcion: "Catálogo, colores, fotos, planos y modelos 3D", endpoint: `${BASE}/productos/`, isProducto: true },
   {
-    key: "categorias", label: "Categorías", singular: "categoría", icon: "🏷", descripcion: "Agrupan los productos en la tienda",
-    endpoint: `${BASE}/categorias/`,
-    fields: [
-      { name: "nombre", label: "Nombre", type: "text", required: true },
-      { name: "descripcion", label: "Descripción", type: "textarea" },
-    ],
-    columns: ["nombre", "descripcion"], columnLabels: ["Nombre", "Descripción"],
+    key: "categorias", label: "Categorías", icon: "🏷", descripcion: "Agrupan los productos y forman las tarjetas de la página de inicio",
+    endpoint: `${BASE}/categorias/`, isCategoria: true,
   },
   {
     key: "usuarios", label: "Usuarios", singular: "usuario", icon: "👤", descripcion: "Clientes registrados y administradores",
@@ -1845,7 +2159,9 @@ const PanelAdmin = ({ onLogout }) => {
                 ? <CitaSection key={`${active}-${reloadKey}`} {...props} />
                 : current.isProducto
                   ? <ProductSection key={`${active}-${reloadKey}`} {...props} />
-                  : <SectionTable key={`${active}-${reloadKey}`} {...props} />
+                  : current.isCategoria
+                    ? <CategoriaSection key={`${active}-${reloadKey}`} {...props} />
+                    : <SectionTable key={`${active}-${reloadKey}`} {...props} />
           }
         </main>
       </div>

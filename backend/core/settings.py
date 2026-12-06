@@ -299,7 +299,17 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_TIMEOUT = int(env("EMAIL_TIMEOUT", "15"))
 
-BREVO_API_KEY = env("BREVO_API_KEY", "")
+BREVO_API_KEY = env("BREVO_API_KEY", "").strip()
+# Brevo también entrega claves "MCP": un base64 de {"api_key": "xkeysib-..."}.
+# Si pegan esa, se extrae la clave real para que funcione igual.
+if BREVO_API_KEY and not BREVO_API_KEY.startswith("xkeysib-"):
+    try:
+        import base64, json as _json
+        _dec = _json.loads(base64.b64decode(BREVO_API_KEY + "=" * (-len(BREVO_API_KEY) % 4)))
+        if isinstance(_dec, dict) and str(_dec.get("api_key", "")).startswith("xkeysib-"):
+            BREVO_API_KEY = _dec["api_key"]
+    except Exception:
+        pass
 
 if env("EMAIL_BACKEND"):
     EMAIL_BACKEND = env("EMAIL_BACKEND")
