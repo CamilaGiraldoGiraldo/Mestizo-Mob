@@ -86,7 +86,9 @@ def registro_view(request):
 
     if Usuario.objects.filter(correo__iexact=correo).exists():
         return Response(
-            {"correo": "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña."},
+            {"correo": "Ya existe una cuenta con este correo (por ejemplo, si agendaste una cita, "
+                       "te enviamos la contraseña por correo). Inicia sesión o usa «¿Olvidaste tu "
+                       "contraseña?» para crear una nueva."},
             status=status.HTTP_400_BAD_REQUEST,
         )
     if Usuario.objects.filter(identificacion=identificacion).exists():
@@ -95,17 +97,56 @@ def registro_view(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    datos = {
+        "identificacion":  identificacion,
+        "nombre":          _texto(request, "nombre"),
+        "primerApellido":  _texto(request, "primerApellido"),
+        "segundoApellido": _texto(request, "segundoApellido"),
+        "correo":          correo,
+        "telefono":        _texto(request, "telefono"),
+    }
+
+    # ── El cliente elige su propia contraseña (flujo normal) ──
+    contrasena = request.data.get("contrasena") or ""
+    if contrasena:
+        if contrasena != (request.data.get("confirmar_contrasena") or contrasena):
+            return Response({"confirmar_contrasena": "Las contraseñas no coinciden."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        error = _error_contrasena(contrasena, Usuario(**datos))
+        if error:
+            return Response({"contrasena": error}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            usuario = Usuario.objects.create_user(**datos, password=contrasena,
+                                                  debe_cambiar_contrasena=False)
+        except IntegrityError:
+            return Response({"error": "Ya existe una cuenta con estos datos."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        # Ya conoce su contraseña: la bienvenida no es imprescindible
+        enviar_correo(
+            "Bienvenido a Mestizo Mobiliario",
+            [correo],
+            en_segundo_plano=True,
+            titulo="¡Bienvenido a Mestizo!",
+            saludo=f"Hola {usuario.nombre},",
+            parrafos=[
+                "Tu cuenta ha sido creada exitosamente. Para nosotros es un honor "
+                "acompañarte en la creación de espacios con carácter.",
+                "Desde ahora puedes iniciar sesión con tu correo y la contraseña que elegiste "
+                "para comprar y seguir tus pedidos.",
+            ],
+            boton=("Visitar la tienda", f"{settings.FRONTEND_URL}/productos"),
+        )
+        token, _ = Token.objects.get_or_create(user=usuario)
+        return Response({"token": token.key, "debe_cambiar_contrasena": False,
+                         "user": datos_usuario(usuario)}, status=status.HTTP_201_CREATED)
+
+    # ── Sin contraseña (compatibilidad): se envía una temporal por correo ──
     contrasena_temporal = generar_contrasena_temporal()
 
     try:
         with transaction.atomic():
             usuario = Usuario.objects.create_user(
-                identificacion          = identificacion,
-                nombre                  = _texto(request, "nombre"),
-                primerApellido          = _texto(request, "primerApellido"),
-                segundoApellido         = _texto(request, "segundoApellido"),
-                correo                  = correo,
-                telefono                = _texto(request, "telefono"),
+                **datos,
                 password                = contrasena_temporal,
                 debe_cambiar_contrasena = True,
             )

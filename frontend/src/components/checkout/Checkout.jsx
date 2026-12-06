@@ -50,6 +50,7 @@ export default function Checkout() {
   const [loginForm, setLoginForm] = useState({ correo: "", contrasena: "" });
   const [regForm, setRegForm] = useState({
     identificacion: "", nombre: "", primerApellido: "", segundoApellido: "", correo: "", telefono: "",
+    contrasena: "", confirmar_contrasena: "",
   });
   const [pwForm, setPwForm] = useState({ nueva_contrasena: "", confirmar_contrasena: "" });
   const [tempToken, setTempToken] = useState(null);
@@ -97,6 +98,9 @@ export default function Checkout() {
     else if (!/\S+@\S+\.\S+/.test(regForm.correo)) e.correo = "Correo inválido";
     if (!regForm.telefono.trim()) e.telefono = "El teléfono es requerido";
     else if (!/^\d{7,10}$/.test(regForm.telefono)) e.telefono = "Debe tener 7-10 dígitos";
+    if (!regForm.contrasena) e.contrasena = "Elige una contraseña";
+    else if (regForm.contrasena.length < 8) e.contrasena = "Mínimo 8 caracteres";
+    if (regForm.contrasena !== regForm.confirmar_contrasena) e.confirmar_contrasena = "Las contraseñas no coinciden";
     return e;
   };
 
@@ -157,8 +161,9 @@ export default function Checkout() {
       const data = await fetchJSON(`${AUTH}/registro/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // Las contraseñas se envían tal cual (sin recortar espacios)
         body: JSON.stringify(Object.fromEntries(
-          Object.entries(regForm).map(([k, v]) => [k, v.trim()])
+          Object.entries(regForm).map(([k, v]) => [k, k.includes("contrasena") ? v : v.trim()])
         )),
       });
       setSession({ token: data.token, user: data.user });
@@ -391,7 +396,8 @@ export default function Checkout() {
               <>
                 <h2 className="ck-section-title">Crear cuenta</h2>
                 <p className="ck-help">
-                  Te enviaremos una contraseña temporal a tu correo para que puedas seguir tus pedidos.
+                  Crea tu cuenta para comprar y seguir tus pedidos. Con tu correo y esta contraseña
+                  podrás iniciar sesión cuando quieras.
                 </p>
                 <form className="ck-form" onSubmit={handleRegisterSubmit} noValidate>
                   <Campo label="Identificación" name="identificacion" inputMode="numeric"
@@ -408,6 +414,13 @@ export default function Checkout() {
                     value={regForm.correo} onChange={handleChange(setRegForm)} error={errors.correo} />
                   <Campo label="Teléfono" name="telefono" inputMode="tel" autoComplete="tel"
                     value={regForm.telefono} onChange={handleChange(setRegForm)} error={errors.telefono} />
+                  <div className="ck-row">
+                    <Campo label="Contraseña" name="contrasena" type="password" autoComplete="new-password"
+                      placeholder="Mínimo 8 caracteres"
+                      value={regForm.contrasena} onChange={handleChange(setRegForm)} error={errors.contrasena} />
+                    <Campo label="Confirmar contraseña" name="confirmar_contrasena" type="password" autoComplete="new-password"
+                      value={regForm.confirmar_contrasena} onChange={handleChange(setRegForm)} error={errors.confirmar_contrasena} />
+                  </div>
                   <button className="ck-btn-submit" disabled={loading}>
                     {loading ? <><span className="spinner" />Creando cuenta…</> : "Crear cuenta"}
                   </button>
@@ -437,7 +450,7 @@ export default function Checkout() {
               <>
                 {registroOk && (
                   <div className="ck-info">
-                    ¡Cuenta creada! Revisa tu correo: te enviamos tu contraseña temporal.
+                    ¡Cuenta creada! Ya iniciaste sesión. La próxima vez entra con tu correo y la contraseña que elegiste.
                   </div>
                 )}
                 <h2 className="ck-section-title">Datos de envío</h2>
