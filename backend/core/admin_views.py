@@ -61,7 +61,10 @@ def correo_view(request):
     except Exception as e:
         logger.exception("Falló el correo de prueba")
         detalle = str(e)
-        if "sender" in detalle.lower() or "not valid" in detalle.lower():
+        if "ip address" in detalle.lower() or "authorised_ips" in detalle.lower():
+            detalle += (" → Brevo bloqueó la IP del servidor. En Brevo ve a Security → Authorised IPs "
+                        "y desactiva el bloqueo (Render cambia de IP, así que no sirve agregar una sola).")
+        elif "sender" in detalle.lower() or "not valid" in detalle.lower():
             detalle += " → Verifica el remitente en Brevo (Senders) y que EMAIL_FROM_ADDRESS sea ese mismo correo."
         elif "unauthorized" in detalle.lower() or "401" in detalle or "key" in detalle.lower():
             detalle += " → La BREVO_API_KEY no es válida; genera una nueva en Brevo."
